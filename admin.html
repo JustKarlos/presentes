@@ -89,7 +89,7 @@ button.ghost{background:transparent;color:var(--tan);border-color:var(--rim)}but
 <script src="paint-engine.js"></script>
 <script src="rank-engine.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="chat-mirror.js"></script>
+<script src="chat-mirror.js?v=2"></script>
 <script>const CFG = {SUPABASE_URL: "https://nlgkpoomhgehuabrkwhp.supabase.co",
   SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5sZ2twb29taGdlaHVhYnJrd2hwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE3NjE3NzAsImV4cCI6MjEwNzMzNzc3MH0.DM1cUzclLbu8ej8m7PAQEja6X20gBadNiuqMEzbk-_g"};   // clave pública (la misma de index.html)</script>
 <h1>Admin · Cosméticos</h1>
@@ -250,7 +250,7 @@ async function enter() {
   if (!r.ok) { $('lm').textContent = r.reason === 'unauthorized' ? 'Clave incorrecta' : (r.reason || 'Error'); return; }
   localStorage.setItem('adminKey', KEY); $('login').hidden = true; $('app').hidden = false; load();
 }
-async function load() { const r = await api('/list'); if (!r.ok) return toast(r.reason); ITEMS = r.items; renderList(); if (window.rkLoad) { try { await window.rkLoad(); window.__ranks = window.rkItems ? window.rkItems() : window.__ranks; } catch (e) {} } }
+async function load() { const r = await api('/list'); if (!r.ok) return toast(r.reason); ITEMS = r.items; renderList(); if (window.rkLoad) { try { await window.rkLoad(); window.__ranks = window.rkItems ? window.rkItems() : window.__ranks; } catch (e) {} } if (window.filosLoad) { try { await window.filosLoad(); } catch (e) { console.error('filosofos', e); } } }
 function renderList() {
   const t = $('fType').value, q = $('fQ').value.toLowerCase();
   $('list').innerHTML = ITEMS.filter(c => (!t || c.type === t) && (c.name + ' ' + (c.css_class || '')).toLowerCase().includes(q)).map(c => `
@@ -762,14 +762,18 @@ fillSet(null);
   const sb = window.supabase && window.supabase.createClient
     ? window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY)
     : null;
-  const deps = ChatMirror.depsPorDefecto();
+  const deps = (window.ChatMirror && typeof window.ChatMirror.depsPorDefecto === 'function')
+    ? window.ChatMirror.depsPorDefecto()
+    : { esc: (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), colorOf: (_n, c) => c || '#fff', badgeHtml: () => '', partsHtml: (t) => String(t ?? ''), register: () => '' };
   const post7tv = (query, variables) => fetch('https://7tv.io/v3/gql', {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ query, variables }),
   }).then(r => r.json());
-  const renderer = ChatMirror.makeMessageRenderer({
-    db: sb, deps, fetch7tv: ChatMirror.makeFetch7tv(post7tv),
-  });
+  const renderer = (window.ChatMirror && typeof window.ChatMirror.makeMessageRenderer === 'function')
+    ? window.ChatMirror.makeMessageRenderer({
+        db: sb, deps, fetch7tv: (window.ChatMirror.makeFetch7tv ? window.ChatMirror.makeFetch7tv(post7tv) : async () => null),
+      })
+    : async (node, f) => { node.innerHTML = deps.esc(f.name || '') + ': ' + deps.esc(f.content || ''); };
   const COLS = 'message_id,user,name,content,color,badges,kick_user_id,broadcaster_id,created_at';
   const vivos = new Map();
   let suscrito = false;
@@ -805,7 +809,7 @@ fillSet(null);
       try {
         const { data, error } = await sb.from('chat_messages').select(COLS)
           .order('created_at', { ascending: false }).limit(20);
-        if (error) console.error('vivo de filosofos', error);
+        if (error) { console.error('vivo de filosofos', error); toast('No se pudo leer el vivo: ' + (error.message || error)); }
         (data || []).reverse().forEach(f => {
           if (!f || !f.message_id || vivos.has(f.message_id)) return;
           vivos.set(f.message_id, f);
