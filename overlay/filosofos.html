@@ -1,0 +1,29 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Widget: Filosofos</title>
+<link rel="stylesheet" href="common.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="../paint-engine.js"></script><script src="config.js"></script><script src="common.js"></script><script src="filosofos.js"></script>
+<style>
+#filosofos{position:fixed;width:var(--fw,42vw);display:flex;justify-content:center;pointer-events:none}
+#filosofos.pos-tc{left:50%;top:2vh;transform:translateX(-50%)}
+#filosofos.pos-tl{left:2vw;top:2vh;justify-content:flex-start}
+#filosofos.pos-tr{right:2vw;top:2vh;justify-content:flex-end}
+#filosofos.pos-bc{left:50%;bottom:2vh;transform:translateX(-50%)}
+#filosofos.pos-bl{left:2vw;bottom:2vh;justify-content:flex-start}
+#filosofos.pos-br{right:2vw;bottom:2vh;justify-content:flex-end}
+.filosofo-card{max-width:100%;padding:.7em 1em;border:.5vh solid var(--gold);border-radius:1vh;
+  background:linear-gradient(rgba(243,231,196,.96),rgba(226,205,160,.96));color:#2a1a08;text-shadow:none;
+  box-shadow:inset 0 0 0 .25vh #6b4a1f,0 .8vh 2vh rgba(0,0,0,.6);animation:filos-in .35s steps(6,end)}
+.filosofo-card.out{animation:filos-out .5s steps(6,end) forwards}
+.filosofo-sello{font-size:1.5vh;letter-spacing:.1em;color:#6b4a1f;margin-bottom:.3em}
+.filosofo-texto{font-size:3vh;line-height:1.25;word-break:break-word}
+.filosofo-autor{font-size:1.8vh;color:#6b4a1f;margin-top:.35em}
+@keyframes filos-in{from{transform:translateY(-2vh);opacity:0}to{transform:none;opacity:1}}
+@keyframes filos-out{to{transform:translateY(-2vh);opacity:0}}
+@media (prefers-reduced-motion:reduce){.filosofo-card,.filosofo-card.out{animation-duration:.01s}}
+</style></head><body>
+<div id="filosofos" hidden></div>
+<script>
+/* Parámetros: ?key=  &pos=tc|tl|tr|bc|bl|br  &ttl=12 (segundos)  &w=42 (ancho en vw)  &font=NombreGoogleFonts */
+FILOSOFOS_WIDGET.attachFilosofoWidget(OV, document.getElementById('filosofos'));
+</script></body></html>
