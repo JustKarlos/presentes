@@ -1,4 +1,4 @@
-/* Espejo del chat en vivo: pinturas de 7TV, nombres del sitio y suscripción Realtime.
+/* Espejo del chat: pinturas de 7TV, nombres del sitio, historial de 24 h y cambios en vivo.
    Script clásico; bajo Node se exporta para las pruebas. */
 (function (root) {
   'use strict';
@@ -127,10 +127,13 @@
     };
   }
 
+  const RETENCION_MS = 24 * 60 * 60 * 1000;
+
   function attachChatMirror(opts) {
     const o = opts || {};
     const db = o.db, el = o.el;
     const max = o.max == null ? 40 : o.max;
+    const now = o.now || Date.now;
     const deps = o.deps || depsPorDefecto();
     const fetch7tv = o.fetch7tv || makeFetch7tv((query, variables) =>
       fetch('https://7tv.io/v3/gql', {
@@ -145,12 +148,30 @@
       ? document.createElement(tag)
       : { innerHTML: '' };
 
-    function onChat(m) {
-      const p = m && m.payload;
-      if (!p || !el) return;
+    const ids = new Set();       // message_id ya dibujados (historial + vivo)
+    const shown = new Map();     // nodo -> message_id, para liberar al recortar
+
+    function push(li, id) {
+      el.appendChild(li);
+      if (id) { ids.add(id); shown.set(li, id); }
+      while (el.children && el.children.length > max) {
+        const viejo = el.children[0];
+        const viejoId = shown.get(viejo);
+        if (viejoId) ids.delete(viejoId);
+        shown.delete(viejo);
+        el.removeChild(viejo);
+      }
+    }
+
+    let listo = false;           // el historial ya se combinó con los mensajes en vivo
+    const pendientes = [];       // INSERT que llegaron mientras se cargaba el historial
+
+    function dibujar(p) {
+      const id = p.message_id || p.id;
+      if (id && ids.has(id)) return;
       const li = createEl('li');
       li.innerHTML = deps.esc(p.name || '') + ': ' + deps.esc(p.content || '');
-      el.appendChild(li);
+      push(li, id);
       const user = String(p.user || p.name || '').toLowerCase();
       Promise.all([
         siteCache.get(user, () => {
@@ -167,7 +188,34 @@
         if (li.parentNode !== el) return; // ya fue recortado; HTMLCollection no tiene includes()
         li.innerHTML = renderMessage(p, site, paint, deps);
       }).catch((e) => console.error('chat en vivo', e));
-      while (el.children && el.children.length > max) el.removeChild(el.children[0]);
+    }
+
+    function onChat(m) {
+      const p = m && (m.payload || m.new || m); // payload legacy, cambio o fila del historial
+      if (!p || !el) return;
+      if (!listo) { pendientes.push(p); return; }
+      dibujar(p);
+    }
+
+    async function cargarHistorial() {
+      let filas = [];
+      try {
+        if (!db || !db.from) return;
+        const { data, error } = await db.from('chat_messages')
+          .select('message_id,user,name,content,color,badges,kick_user_id,broadcaster_id,created_at,keep')
+          .order('created_at', { ascending: false })
+          .limit(max);
+        if (error) { console.error('historial del chat', error); return; }
+        filas = (Array.isArray(data) ? data : [])
+          .filter((f) => f.keep === true || (f.created_at && Date.parse(f.created_at) >= now() - RETENCION_MS));
+      } catch (e) {
+        console.error('historial del chat', e);
+      } finally {
+        listo = true;
+        const fecha = (p) => Date.parse(p.created_at) || now();
+        filas.concat(pendientes).sort((a, b) => fecha(a) - fecha(b)).forEach(dibujar);
+        pendientes.length = 0;
+      }
     }
 
     if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('sim') === '1') {
@@ -175,13 +223,16 @@
         { name: 'Karlitoxss', user: 'karlitoxss', color: '#75fd46', badges: ['moderator'], content: '¡hola!', kick_user_id: null },
         { name: 'SinPaint', user: 'sinpaint', color: '#ff9a1f', badges: [], content: 'mensaje sin pintura', kick_user_id: null },
         { name: '<&>Wiki', user: 'twiki', color: '#53fc18', badges: ['vip'], content: 'probando escapes', kick_user_id: null },
-      ].forEach((m) => onChat({ payload: m }));
+      ].forEach((m) => dibujar(m));
       return null;
     }
     if (!db || !db.channel) return null;
-    // Canal privado: sin esta opción Supabase no aplica las policies de realtime.messages.
-    return db.channel('chat-public', { config: { private: true } })
-      .on('broadcast', { event: 'chat' }, onChat).subscribe();
+    // Suscribir primero: los INSERT que lleguen durante la consulta se buffers y se ordenan después.
+    const canal = db.channel('chat-mirror')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages' }, onChat)
+      .subscribe();
+    cargarHistorial();
+    return canal;
   }
 
   const api = { hexColor, paintFrom7tv, renderMessage, depsPorDefecto, createCache, makeFetch7tv, attachChatMirror };
