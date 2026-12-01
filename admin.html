@@ -77,9 +77,19 @@ button.ghost{background:transparent;color:var(--tan);border-color:var(--rim)}but
 .pz-row .pz-name{flex:1 1 100%;font-size:.78rem;color:var(--cream)}
 .pz-row input[type=color]{width:100%;height:32px;padding:0}
 .pz-row .pz-inherit{flex:0 1 auto;min-width:0;font-size:.72rem;white-space:nowrap}
+/* Filosofos: vivo y archivo con el mismo marco dorado de la portada. */
+.filos-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1rem}@media(max-width:860px){.filos-cols{grid-template-columns:1fr}}
+.filos-hint{font-size:.78rem;color:var(--tan);margin-bottom:.5rem}
+.filos-box{min-height:300px;max-height:460px;overflow:auto;background:#161816;border:2px solid var(--rim);border-radius:10px;padding:.5rem;display:flex;flex-direction:column;gap:.45rem}
+.filos-msg{display:flex;align-items:flex-start;gap:.5rem;border:2px solid var(--gold);border-radius:8px;background:linear-gradient(rgba(243,231,196,.94),rgba(226,205,160,.94));color:#2a1a08;padding:.45rem .55rem;font-size:.86rem;line-height:1.35;word-break:break-word}
+.filos-msg>span{flex:1;min-width:0}
+.filos-msg.off{opacity:.55}.filos-msg .bi{width:1em;height:1em;object-fit:contain;vertical-align:-.12em;margin-right:.25em}.filos-msg .emote{height:1.3em;vertical-align:-.3em}
+.filos-msg button{flex:none;padding:.15rem .55rem;font-size:.75rem}
 </style></head><body><main>
 <script src="paint-engine.js"></script>
 <script src="rank-engine.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="chat-mirror.js"></script>
 <script>const CFG = {SUPABASE_URL: "https://nlgkpoomhgehuabrkwhp.supabase.co",
   SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5sZ2twb29taGdlaHVhYnJrd2hwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE3NjE3NzAsImV4cCI6MjEwNzMzNzc3MH0.DM1cUzclLbu8ej8m7PAQEja6X20gBadNiuqMEzbk-_g"};   // clave pública (la misma de index.html)</script>
 <h1>Admin · Cosméticos</h1>
@@ -89,7 +99,7 @@ button.ghost{background:transparent;color:var(--tan);border-color:var(--rim)}but
   <p style="margin-top:.7rem;font-size:.8rem;color:var(--tan)">¿No conecta? Abrí <a id="tl" target="_blank" rel="noopener" style="color:var(--gold)">este enlace</a>: si todo está bien verás <code>{"ok":false,"reason":"unauthorized"}</code>.</p>
 </section>
 <section id="app" hidden>
-  <nav class="tabsA" role="tablist" aria-label="Secciones"><button type="button" role="tab" class="on" data-tab="objs" aria-selected="true">Objetos</button><button type="button" role="tab" data-tab="paints" aria-selected="false">Pinturas</button><button type="button" role="tab" data-tab="ranks" aria-selected="false">Rangos</button><button type="button" role="tab" data-tab="sets" aria-selected="false">Sets</button></nav>
+  <nav class="tabsA" role="tablist" aria-label="Secciones"><button type="button" role="tab" class="on" data-tab="objs" aria-selected="true">Objetos</button><button type="button" role="tab" data-tab="paints" aria-selected="false">Pinturas</button><button type="button" role="tab" data-tab="ranks" aria-selected="false">Rangos</button><button type="button" role="tab" data-tab="sets" aria-selected="false">Sets</button><button type="button" role="tab" data-tab="filosofos" aria-selected="false">Filosofos</button></nav>
   <div id="tabObjs">
   <div class="drop" id="bulk">Arrastrá varias imágenes acá para crear borradores rápido (cuadradas = marcos, el resto = fondos). Quedan desactivadas para que las revises.</div>
   <div class="cols">
@@ -212,6 +222,13 @@ button.ghost{background:transparent;color:var(--tan);border-color:var(--rim)}but
     <label class="chk"><input id="sNew" type="checkbox"> Marcar como “Nuevo”</label>
     <div class="acts"><button type="submit">Guardar</button><button type="button" class="ghost" id="sReset">Nuevo</button><button type="button" class="del" id="sDel" hidden>Eliminar</button></div>
   </form></div></div>
+<div id="tabFilosofos" hidden>
+  <p class="filos-hint">Elegí un mensaje del vivo y apretá <b>Filosofar</b> para guardarlo para siempre. Los guardados se pueden desactivar, nunca se borran.</p>
+  <div class="filos-cols">
+    <section><h2>Vivo del chat</h2><div id="filosLive" class="filos-box"></div></section>
+    <section><h2>Archivo de Filosofos</h2><div id="filosSaved" class="filos-box"></div></section>
+  </div>
+</div>
 </section><div id="toast"></div>
 <script>
 const $ = (id) => document.getElementById(id), FN = CFG.SUPABASE_URL + '/functions/v1/admin-cosmetics';
@@ -478,9 +495,11 @@ $('pList').addEventListener('click', (e) => { const b = e.target.closest('[data-
 /* ---- pestañas y miniaturas con pintura en «Objetos» ---- */
 document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('[data-tab]').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
-  $('tabObjs').hidden = b.dataset.tab !== 'objs'; $('tabPaints').hidden = b.dataset.tab !== 'paints'; $('tabRanks').hidden = b.dataset.tab !== 'ranks'; $('tabSets').hidden = b.dataset.tab !== 'sets'; if (b.dataset.tab === 'ranks' && window.rkLoad) rkLoad();
+  ['tabObjs','tabPaints','tabRanks','tabSets','tabFilosofos'].forEach(id => { $(id).hidden = id !== 'tab' + b.dataset.tab.charAt(0).toUpperCase() + b.dataset.tab.slice(1); });
+  if (b.dataset.tab === 'ranks' && window.rkLoad) rkLoad();
   if (b.dataset.tab === 'sets') renderSets();
   if (b.dataset.tab === 'paints') { pList(); pPreview(); }
+  if (b.dataset.tab === 'filosofos' && window.filosLoad) window.filosLoad();
 }));
 const _rl = renderList;
 renderList = function () {
@@ -735,6 +754,89 @@ $('setList').addEventListener('click', async (e) => {
 $('sDim').addEventListener('input', () => { $('sDimV').textContent = $('sDim').value; });
 window.renderSets = renderSets;
 fillSet(null);
+})();
+</script>
+<script>
+/* Filosofos: el vivo se lee con la anon key; escribir siempre pasa por x-admin-key. */
+(function () {
+  const sb = window.supabase && window.supabase.createClient
+    ? window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY)
+    : null;
+  const deps = ChatMirror.depsPorDefecto();
+  const post7tv = (query, variables) => fetch('https://7tv.io/v3/gql', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ query, variables }),
+  }).then(r => r.json());
+  const renderer = ChatMirror.makeMessageRenderer({
+    db: sb, deps, fetch7tv: ChatMirror.makeFetch7tv(post7tv),
+  });
+  const COLS = 'message_id,user,name,content,color,badges,kick_user_id,broadcaster_id,created_at';
+  const vivos = new Map();
+  let suscrito = false;
+
+  function celda(f, guardado) {
+    const row = document.createElement('div');
+    row.className = 'filos-msg' + (guardado && !f.activo ? ' off' : '');
+    const txt = document.createElement('span');
+    row.appendChild(txt);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = guardado ? (f.activo ? 'Desactivar' : 'Activar') : 'Filosofar';
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      const r = guardado
+        ? await api('/filosofos/active', { json: { message_id: f.message_id, activo: !f.activo } })
+        : await api('/filosofos/add', { json: f });
+      btn.disabled = false;
+      if (!r.ok) return toast(r.reason || 'No se pudo guardar');
+      toast(guardado ? (f.activo ? 'Filosofo desactivado' : 'Filosofo activado') : 'Filosofo guardado');
+      cargar();
+    });
+    row.appendChild(btn);
+    Promise.resolve(renderer(txt, f)).catch(e => console.error('filosofos render', e));
+    return row;
+  }
+
+  async function cargar() {
+    vivos.clear();
+    $('filosLive').innerHTML = '';
+    $('filosSaved').innerHTML = '';
+    if (sb) {
+      try {
+        const { data, error } = await sb.from('chat_messages').select(COLS)
+          .order('created_at', { ascending: false }).limit(20);
+        if (error) console.error('vivo de filosofos', error);
+        (data || []).reverse().forEach(f => {
+          if (!f || !f.message_id || vivos.has(f.message_id)) return;
+          vivos.set(f.message_id, f);
+          $('filosLive').appendChild(celda(f, false));
+        });
+      } catch (e) { console.error('vivo de filosofos', e); }
+    }
+    const r = await api('/filosofos/list');
+    if (!r.ok) return toast(r.reason || 'No se pudo cargar el archivo');
+    (r.items || []).forEach(f => $('filosSaved').appendChild(celda(f, true)));
+  }
+
+  function suscribir() {
+    if (!sb || suscrito) return;
+    suscrito = true;
+    sb.channel('filos-admin')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages' }, ({ new: f }) => {
+        if (!f || !f.message_id || vivos.has(f.message_id)) return;
+        vivos.set(f.message_id, f);
+        const box = $('filosLive');
+        if (!box) return;
+        box.appendChild(celda(f, false));
+        while (box.children.length > 30) box.removeChild(box.firstChild);
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'filosofos' }, () => {
+        if (!$('tabFilosofos').hidden) cargar();
+      })
+      .subscribe();
+  }
+
+  window.filosLoad = () => { suscribir(); return cargar(); };
 })();
 </script>
 <script src="admin-calendar.js"></script>

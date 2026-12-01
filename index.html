@@ -85,6 +85,7 @@
         <button class="tab" role="tab" id="tab-streaks" aria-selected="false" aria-controls="rankView" tabindex="-1" data-m="streaks">Rachas</button>
         <button class="tab" role="tab" id="tab-xp" aria-selected="false" aria-controls="rankView" tabindex="-1" data-m="xp">Nivel</button>
         <button class="tab" role="tab" id="tab-quests" aria-selected="false" aria-controls="questView" tabindex="-1" data-m="quests">Misiones</button>
+        <button class="tab" role="tab" id="tab-filosofos" aria-selected="false" aria-controls="filosofosView" tabindex="-1" data-m="filosofos">Filosofos</button>
       </div>
       <div id="rankView" role="tabpanel" aria-labelledby="tab-presentes">
       <div class="bar">
@@ -123,6 +124,11 @@
         <p class="note" id="qHint"></p>
         <div class="qgroup"><h3>Misiones diarias</h3><div class="quests" id="qDaily"></div></div>
         <div class="qgroup"><h3>Misiones semanales</h3><div class="quests" id="qWeekly"></div></div>
+      </div>
+      <div id="filosofosView" role="tabpanel" aria-labelledby="tab-filosofos" hidden>
+        <p class="qintro">Frases que quedaron para siempre. Elige <b>Filosofos</b> para leer el archivo del chat.</p>
+        <ol id="filosofosList" class="filosofos-list"></ol>
+        <p id="filosofosEmpty" class="empty" hidden>Todavía no hay Filosofos.</p>
       </div>
     </main>
 
@@ -241,11 +247,13 @@ function render(notFound){
 $('tabs').addEventListener('click', (e) => {
   const b = e.target.closest('.tab'); if(!b) return;
   document.querySelectorAll('.tab').forEach(t => { t.classList.toggle('on', t === b); t.setAttribute('aria-selected', t === b); t.tabIndex = t === b ? 0 : -1; });
-  const quests = b.dataset.m === 'quests';
-  $('rankView').hidden = quests; $('questView').hidden = !quests;
-  $(quests ? 'questView' : 'rankView').setAttribute('aria-labelledby', b.id);
-  if(quests){ loadQuests(); return; }
-  st.metric = b.dataset.m;
+  const m = b.dataset.m;
+  const view = m === 'quests' ? 'questView' : m === 'filosofos' ? 'filosofosView' : 'rankView';
+  ['rankView', 'questView', 'filosofosView'].forEach(id => { $(id).hidden = id !== view; });
+  $(view).setAttribute('aria-labelledby', b.id);
+  if(m === 'quests'){ loadQuests(); return; }
+  if(m === 'filosofos') return;
+  st.metric = m;
   $('chips').classList.toggle('off', st.metric === 'streaks');
   $('dateBtn').parentElement.classList.toggle('off', st.metric === 'streaks');
   loadBoard();
@@ -363,6 +371,22 @@ ChatMirror.attachChatMirror({
   el: document.getElementById('chatMirrorList'),
   deps: ChatMirror.depsPorDefecto(),
   fetch7tv: ChatMirror.makeFetch7tv(post7tv),
+});
+</script>
+<script src="filosofos.js"></script>
+<script>
+/* El archivo de Filosofos usa el mismo renderer y la anon key del espejo. */
+const filosofosDeps = ChatMirror.depsPorDefecto();
+Filosofos.attach({
+  db: window.db,
+  el: document.getElementById('filosofosList'),
+  empty: document.getElementById('filosofosEmpty'),
+  deps: filosofosDeps,
+  renderer: ChatMirror.makeMessageRenderer({
+    db: window.db,
+    deps: filosofosDeps,
+    fetch7tv: ChatMirror.makeFetch7tv(post7tv),
+  }),
 });
 </script>
 </body>
