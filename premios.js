@@ -94,19 +94,18 @@
       }
     } catch (_) {}
     // Intento 2: lectura directa (puede estar limitada por RLS; se degrada a @id corto).
-    try {
-      const r = await db.from('users_public').select('id,username,display_name,avatar_url').in('id', need);
-      if (!r.error && Array.isArray(r.data)) {
-        r.data.forEach(u => { if (u && u.id) state.users.set(String(u.id), u); });
-        return;
-      }
-    } catch (_) {}
-    try {
-      const r = await db.from('profiles').select('id,username,display_name,avatar_url').in('id', need);
-      if (!r.error && Array.isArray(r.data)) {
-        r.data.forEach(u => { if (u && u.id) state.users.set(String(u.id), u); });
-      }
-    } catch (_) {}
+    for (const table of ['users_public', 'users', 'profiles']) {
+      try {
+        const select = table === 'users'
+          ? 'id,username,display_name,avatar_url'
+          : 'id,username,display_name,avatar_url';
+        const r = await db.from(table).select(select).in('id', need);
+        if (!r.error && Array.isArray(r.data) && r.data.length) {
+          r.data.forEach(u => { if (u && u.id) state.users.set(String(u.id), u); });
+          if (need.every(id => state.users.has(id))) return;
+        }
+      } catch (_) {}
+    }
   }
 
   function personCard(u, idFallback) {
