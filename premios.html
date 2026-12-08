@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Los Coci Awards · Ranking de presentes</title>
+<meta name="description" content="Los Coci Awards: votá a lo mejor (y lo peor) de la comunidad. Iniciá sesión con Kick y elegí tus nominados.">
+<link rel="canonical" href="https://presentescoci.vercel.app/premios">
+<meta name="theme-color" content="#0d2013">
+<meta name="color-scheme" content="dark">
+<link rel="icon" type="image/png" href="assets/pointer2.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ranking de presentes">
+<meta property="og:locale" content="es_LA">
+<meta property="og:url" content="https://presentescoci.vercel.app/premios">
+<meta property="og:title" content="Los Coci Awards · Ranking de presentes">
+<meta property="og:description" content="Votá a lo mejor de la comunidad en Los Coci Awards. Cierre de año, voto a ciegas y revelación final.">
+<meta property="og:image" content="https://presentescoci.vercel.app/assets/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="paint-engine.js"></script>
+<script src="rank-engine.js"></script>
+<script src="site-core.js"></script>
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="premios.css">
+</head>
+<body>
+<a class="skip" href="#awRoot">Saltar al contenido</a>
+<noscript><p class="nojs">Los premios necesitan JavaScript. Activá JavaScript para poder votar.</p></noscript>
+
+<header class="pagenav">
+  <a class="pagenav-brand" href="/" aria-label="Ranking de presentes"><img class="paw" src="assets/pointer2.png" alt="" width="22" height="22"><span class="pagenav-name">Ranking de presentes</span></a>
+  <nav class="pagenav-links" aria-label="Secciones">
+    <a href="/">Ranking</a>
+    <a href="/tienda">Tienda</a>
+    <a href="/premios" aria-current="page">Premios</a>
+    <a href="/mi-perfil">Mi perfil</a>
+  </nav>
+</header>
+
+<main id="main">
+  <div id="awRoot" class="aw-page" aria-busy="true">
+    <div class="aw-hero panel">
+      <p class="aw-kicker">Cierre de año de la comunidad</p>
+      <h1 class="aw-title">LOS COCI AWARDS</h1>
+      <p class="aw-lead" id="awLead">Cargando premios…</p>
+    </div>
+  </div>
+</main>
+
+<script src="premios.js"></script>
+</body>
+</html>

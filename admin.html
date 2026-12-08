@@ -99,7 +99,7 @@ button.ghost{background:transparent;color:var(--tan);border-color:var(--rim)}but
   <p style="margin-top:.7rem;font-size:.8rem;color:var(--tan)">¿No conecta? Abrí <a id="tl" target="_blank" rel="noopener" style="color:var(--gold)">este enlace</a>: si todo está bien verás <code>{"ok":false,"reason":"unauthorized"}</code>.</p>
 </section>
 <section id="app" hidden>
-  <nav class="tabsA" role="tablist" aria-label="Secciones"><button type="button" role="tab" class="on" data-tab="objs" aria-selected="true">Objetos</button><button type="button" role="tab" data-tab="paints" aria-selected="false">Pinturas</button><button type="button" role="tab" data-tab="ranks" aria-selected="false">Rangos</button><button type="button" role="tab" data-tab="sets" aria-selected="false">Sets</button><button type="button" role="tab" data-tab="filosofos" aria-selected="false">Filosofos</button></nav>
+  <nav class="tabsA" role="tablist" aria-label="Secciones"><button type="button" role="tab" class="on" data-tab="objs" aria-selected="true">Objetos</button><button type="button" role="tab" data-tab="paints" aria-selected="false">Pinturas</button><button type="button" role="tab" data-tab="ranks" aria-selected="false">Rangos</button><button type="button" role="tab" data-tab="sets" aria-selected="false">Sets</button><button type="button" role="tab" data-tab="premios" aria-selected="false">Premios</button><button type="button" role="tab" data-tab="filosofos" aria-selected="false">Filosofos</button></nav>
   <div id="tabObjs">
   <div class="drop" id="bulk">Arrastrá varias imágenes acá para crear borradores rápido (cuadradas = marcos, el resto = fondos). Quedan desactivadas para que las revises.</div>
   <div class="cols">
@@ -222,6 +222,54 @@ button.ghost{background:transparent;color:var(--tan);border-color:var(--rim)}but
     <label class="chk"><input id="sNew" type="checkbox"> Marcar como “Nuevo”</label>
     <div class="acts"><button type="submit">Guardar</button><button type="button" class="ghost" id="sReset">Nuevo</button><button type="button" class="del" id="sDel" hidden>Eliminar</button></div>
   </form></div></div>
+  <div id="tabPremios" hidden>
+    <div class="cols">
+      <form id="awForm" class="panel" onsubmit="return false">
+        <h2>Premios (Los Coci Awards)</h2>
+        <p class="filos-hint">Gestioná la edición, las categorías y los nominados. El voto público es ciego; los totales solo se publican al revelar. Requiere que las acciones <code>awards_*</code> estén implementadas en la Edge Function <code>admin-cosmetics</code> (ver <code>docs/superpowers/specs/2026-12-08-coci-awards-admin-actions.md</code>).</p>
+
+        <div class="sec">Edición</div>
+        <label>Edición<select id="awEdition"></select></label>
+        <div class="row"><label>Título<input id="awTitle" maxlength="80" placeholder="Los Coci Awards 2026"></label><label>Slug<input id="awSlug" maxlength="60" placeholder="coci-awards-2026"></label></div>
+        <div class="row"><label>Año<input id="awYear" type="number" min="2020" max="2100" value="2026"></label><label>Estado<select id="awStatus"><option value="draft">Borrador</option><option value="open">Votación abierta</option><option value="closed">Cerrada</option><option value="revealed">Revelada (ganadores publicados)</option></select></label></div>
+        <div class="acts"><button type="button" id="awSaveEdition">Guardar edición</button><button type="button" class="ghost" id="awNewEdition">Nueva edición</button><button type="button" class="ghost" id="awReload">Recargar</button></div>
+        <div class="acts"><button type="button" class="ghost" id="awOpen">Abrir votación</button><button type="button" class="ghost" id="awClose">Cerrar votación</button><button type="button" id="awReveal">Revelar ganadores</button></div>
+        <div id="awMsg" class="perr" aria-live="polite"></div>
+
+        <div class="sec">Categoría</div>
+        <label>Categoría<select id="awCategory"></select></label>
+        <div class="row"><label>Nombre<input id="awCatName" maxlength="80" placeholder="Mejor viewer"></label><label>Tipo<select id="awCatKind"><option value="person">Persona (1 usuario)</option><option value="pair">Pareja (2 usuarios)</option><option value="media">Media (imagen/link)</option></select></label></div>
+        <div class="row"><label>Orden<input id="awCatSort" type="number" value="100"></label><label class="chk" style="align-self:end"><input id="awCatActive" type="checkbox" checked> Activa</label></div>
+        <div class="acts"><button type="button" id="awSaveCat">Guardar categoría</button><button type="button" class="ghost" id="awNewCat">Nueva categoría</button><button type="button" class="del" id="awDelCat">Desactivar categoría</button></div>
+
+        <div class="sec">Nominado</div>
+        <input id="awNomId" type="hidden">
+        <div id="awNomPerson">
+          <label>Usuario (username de Kick)<input id="awNomUser" maxlength="60" placeholder="ej: juliococi"></label>
+          <p class="filos-hint">Se resuelve al guardar (debe existir en el sistema).</p>
+        </div>
+        <div id="awNomPair" hidden>
+          <div class="row"><label>Usuario A<input id="awNomUserA" maxlength="60" placeholder="usuario_a"></label><label>Usuario B<input id="awNomUserB" maxlength="60" placeholder="usuario_b"></label></div>
+          <p class="filos-hint">Una sola nominación con dos personas (dupla / shipeo).</p>
+        </div>
+        <div id="awNomMedia" hidden>
+          <label>Título<input id="awNomLabel" maxlength="120" placeholder="Título del clip / stream / tema"></label>
+          <label>Link (https, opcional)<input id="awNomLink" maxlength="500" placeholder="https://..."></label>
+          <label>Imagen (opcional)<input id="awNomImage" type="file" accept="image/png,image/webp,image/jpeg,image/gif"></label>
+          <label>URL de imagen (si ya está subida)<input id="awNomImageUrl" maxlength="500" placeholder="https://..."></label>
+        </div>
+        <div class="row"><label>Orden<input id="awNomSort" type="number" value="100"></label><label class="chk" style="align-self:end"><input id="awNomActive" type="checkbox" checked> Activo</label></div>
+        <div class="acts"><button type="button" id="awSaveNom">Guardar nominado</button><button type="button" class="ghost" id="awNewNom">Nuevo nominado</button></div>
+      </form>
+
+      <div class="panel">
+        <h2>Nominados de la categoría</h2>
+        <p class="filos-hint" id="awCatInfo">Elegí una categoría.</p>
+        <div id="awNomList" class="grid"></div>
+      </div>
+    </div>
+  </div>
+
 <div id="tabFilosofos" hidden>
   <p class="filos-hint">Elegí un mensaje del vivo y apretá <b>Filosofar</b> para guardarlo para siempre. Los guardados se pueden desactivar, nunca se borran.</p>
   <div class="filos-cols">
@@ -323,6 +371,269 @@ async function doBulk(files) {
 }
 $('tl').href = FN + '/ping';
 if (KEY) { $('key').value = KEY; enter(); }
+</script>
+<script>
+/* ===== Pestaña Premios (Los Coci Awards) ===== */
+(() => {
+  const A = { editions: [], categories: [], nominees: [], counts: {}, loaded: false };
+  const slug = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const byId = (arr, id) => arr.find(x => String(x.id) === String(id));
+  const edSel = () => $('awEdition');
+  const catSel = () => $('awCategory');
+  const curEdition = () => byId(A.editions, edSel().value);
+  const curCat = () => byId(A.categories, catSel().value);
+  const catsOfEdition = () => A.categories.filter(c => String(c.edition_id) === String(edSel().value));
+  const nomsOfCat = () => A.nominees.filter(n => String(n.category_id) === String(catSel().value));
+
+  function msg(t, bad) { const m = $('awMsg'); if (!m) return; m.style.color = bad ? '#ff8a6a' : 'var(--leaf)'; m.textContent = t || ''; }
+  function fillEdition(ed) {
+    $('awTitle').value = ed?.title || '';
+    $('awSlug').value = ed?.slug || '';
+    $('awYear').value = ed?.year || new Date().getFullYear();
+    $('awStatus').value = ed?.status || 'draft';
+  }
+  function fillCategory(cat) {
+    $('awCatName').value = cat?.name || '';
+    $('awCatKind').value = cat?.kind || 'person';
+    $('awCatSort').value = cat?.sort ?? 100;
+    $('awCatActive').checked = cat ? cat.active !== false : true;
+    syncNomForm();
+  }
+  function fillNominee(n) {
+    $('awNomId').value = n?.id || '';
+    $('awNomUser').value = n?._user_name || '';
+    $('awNomUserA').value = n?._user_a_name || '';
+    $('awNomUserB').value = n?._user_b_name || '';
+    $('awNomLabel').value = n?.label || '';
+    $('awNomLink').value = n?.link_url || '';
+    $('awNomImageUrl').value = n?.image_url || '';
+    $('awNomImage').value = '';
+    $('awNomSort').value = n?.sort ?? 100;
+    $('awNomActive').checked = n ? n.active !== false : true;
+  }
+  function syncNomForm() {
+    const k = $('awCatKind').value || 'person';
+    $('awNomPerson').hidden = k !== 'person';
+    $('awNomPair').hidden = k !== 'pair';
+    $('awNomMedia').hidden = k !== 'media';
+  }
+
+  function renderEditions() {
+    const s = edSel();
+    const prev = s.value;
+    s.innerHTML = A.editions.map(e => `<option value="${esc(e.id)}">${esc(e.title || e.slug || e.id)} (${esc(e.status)})</option>`).join('') || '<option value="">(sin ediciones)</option>';
+    if (prev && byId(A.editions, prev)) s.value = prev;
+    else if (A.editions[0]) s.value = A.editions[0].id;
+    fillEdition(curEdition());
+    renderCategories();
+  }
+  function renderCategories() {
+    const s = catSel();
+    const prev = s.value;
+    const cats = catsOfEdition().sort((a,b)=>(a.sort||0)-(b.sort||0));
+    s.innerHTML = cats.map(c => `<option value="${esc(c.id)}">${esc(c.name)} [${esc(c.kind)}]${c.active===false?' (off)':''}</option>`).join('') || '<option value="">(sin categorías)</option>';
+    if (prev && byId(cats, prev)) s.value = prev;
+    else if (cats[0]) s.value = cats[0].id;
+    fillCategory(curCat());
+    renderNominees();
+  }
+
+  function nameOfUser(id) {
+    if (!id) return '';
+    // nombres cacheados desde respuesta admin (si vienen) o del propio nominee
+    const n = A.nominees.find(x => String(x.user_id)===String(id) || String(x.user_a_id)===String(id) || String(x.user_b_id)===String(id));
+    if (!n) return String(id).slice(0,8);
+    if (String(n.user_id)===String(id)) return n._user_name || n.username || String(id).slice(0,8);
+    if (String(n.user_a_id)===String(id)) return n._user_a_name || n.username_a || String(id).slice(0,8);
+    if (String(n.user_b_id)===String(id)) return n._user_b_name || n.username_b || String(id).slice(0,8);
+    return String(id).slice(0,8);
+  }
+
+  function nomineeLabel(n, cat) {
+    if (!cat) return n.label || n.id;
+    if (cat.kind === 'pair') return `${nameOfUser(n.user_a_id)} + ${nameOfUser(n.user_b_id)}`;
+    if (cat.kind === 'media') return n.label || n.link_url || '(media)';
+    return nameOfUser(n.user_id);
+  }
+
+  function renderNominees() {
+    const cat = curCat();
+    const box = $('awNomList');
+    const info = $('awCatInfo');
+    if (!cat) { box.innerHTML = '<p style="color:var(--tan)">Creá una categoría primero.</p>'; info.textContent = 'Sin categoría seleccionada.'; fillNominee(null); return; }
+    const noms = nomsOfCat().sort((a,b)=>(a.sort||0)-(b.sort||0));
+    const total = noms.reduce((a,n)=>a + (Number(A.counts[n.id])||0), 0);
+    info.textContent = `${cat.name} · tipo ${cat.kind} · ${noms.length} nominados · ${total} votos totales`;
+    box.innerHTML = noms.map(n => {
+      const votes = Number(A.counts[n.id]) || 0;
+      const pct = total > 0 ? Math.round(votes/total*100) : 0;
+      const label = nomineeLabel(n, cat);
+      const sub = cat.kind === 'media' ? (n.link_url || n.image_url || '') : '';
+      return `<div class="it ${n.active===false?'off':''}">
+        <div class="th" style="height:72px;${n.image_url?`background-image:url('${esc(n.image_url)}')`:''}">${n.image_url?'':esc(cat.kind==='media'?'MEDIA':(cat.kind==='pair'?'DUPLA':'USER'))}</div>
+        <b title="${esc(label)}">${esc(label)}</b>
+        <small>${votes} voto${votes===1?'':'s'}${total?` · ${pct}%`:''}${n.active===false?' · inactivo':''}</small>
+        ${sub?`<small style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(sub)}">${esc(sub)}</small>`:''}
+        <div class="bar"><button type="button" data-aw-edit="${esc(n.id)}">Editar</button><button type="button" class="ghost" data-aw-off="${esc(n.id)}">${n.active===false?'Activar':'Desactivar'}</button></div>
+      </div>`;
+    }).join('') || '<p style="color:var(--tan)">No hay nominados en esta categoría.</p>';
+    fillNominee(null);
+  }
+
+  async function loadAwards() {
+    msg('Cargando premios…');
+    const r = await api('/awards_list', {json:{}});
+    if (!r.ok) { msg('No se pudo cargar: ' + (r.reason || 'error') + '. ¿La Edge Function ya tiene las acciones awards_*?', true); return; }
+    A.editions = Array.isArray(r.editions) ? r.editions : [];
+    A.categories = Array.isArray(r.categories) ? r.categories : [];
+    A.nominees = Array.isArray(r.nominees) ? r.nominees : [];
+    A.counts = (r.counts && typeof r.counts === 'object') ? r.counts : {};
+    A.loaded = true;
+    renderEditions();
+    msg('Premios cargados.');
+  }
+
+  async function saveEdition() {
+    const cur = curEdition();
+    const edition = {
+      id: cur?.id || undefined,
+      title: $('awTitle').value.trim(),
+      slug: slug($('awSlug').value || $('awTitle').value),
+      year: Number($('awYear').value) || new Date().getFullYear(),
+      status: $('awStatus').value || 'draft',
+    };
+    if (!edition.title) return msg('Falta el título de la edición.', true);
+    if (!edition.slug) return msg('Falta el slug.', true);
+    const r = await api('/awards_upsert_edition', {json:{edition}});
+    if (!r.ok) return msg('No se pudo guardar la edición: ' + (r.reason||'error'), true);
+    await loadAwards();
+    if (r.edition?.id) { edSel().value = r.edition.id; renderCategories(); }
+    msg('Edición guardada.');
+  }
+
+  async function setStatus(status) {
+    const ed = curEdition(); if (!ed) return msg('No hay edición seleccionada.', true);
+    if (status === 'revealed' && !confirm('¿Revelar ganadores? Los totales pasarán a ser públicos.')) return;
+    if (status === 'open' && !confirm('¿Abrir la votación? La gente va a poder votar.')) return;
+    const r = await api('/awards_set_status', {json:{id: ed.id, status}});
+    if (!r.ok) return msg('No se pudo cambiar el estado: ' + (r.reason||'error'), true);
+    await loadAwards(); msg('Estado actualizado: ' + status);
+  }
+
+  async function saveCategory() {
+    const ed = curEdition(); if (!ed) return msg('Primero guardá una edición.', true);
+    const cur = curCat();
+    const category = {
+      id: cur?.id || undefined,
+      edition_id: ed.id,
+      name: $('awCatName').value.trim(),
+      kind: $('awCatKind').value,
+      sort: Number($('awCatSort').value) || 100,
+      active: $('awCatActive').checked,
+    };
+    if (!category.name) return msg('Falta el nombre de la categoría.', true);
+    const r = await api('/awards_upsert_category', {json:{category}});
+    if (!r.ok) return msg('No se pudo guardar la categoría: ' + (r.reason||'error'), true);
+    await loadAwards();
+    if (r.category?.id) { catSel().value = r.category.id; fillCategory(byId(A.categories, r.category.id)); renderNominees(); }
+    msg('Categoría guardada.');
+  }
+
+  async function deleteCategory() {
+    const cat = curCat(); if (!cat) return;
+    if (!confirm('¿Desactivar esta categoría? No se borran los votos.')) return;
+    const r = await api('/awards_delete_category', {json:{id: cat.id}});
+    if (!r.ok) return msg('No se pudo desactivar: ' + (r.reason||'error'), true);
+    await loadAwards(); msg('Categoría desactivada.');
+  }
+
+  async function resolveUser(username) {
+    const r = await api('/awards_resolve_user', {json:{username: String(username||'').trim().replace(/^@/,'')}});
+    if (!r.ok || !r.user?.id) throw new Error(r.reason || 'user_not_found');
+    return r.user;
+  }
+
+  async function uploadAwardImage(file) {
+    // Reusa /upload. La función debe aceptar folder/name o ignorarlos y guardar igual.
+    const fd = new FormData();
+    fd.append('file', file); fd.append('folder', 'awards'); fd.append('name', 'nominee');
+    const r = await api('/upload', {body: fd});
+    if (!r.ok || !r.url) throw new Error(r.reason || 'upload_failed');
+    return r.url;
+  }
+
+  async function saveNominee() {
+    const cat = curCat(); if (!cat) return msg('Elegí una categoría.', true);
+    const base = { id: $('awNomId').value || undefined, category_id: cat.id, sort: Number($('awNomSort').value)||100, active: $('awNomActive').checked };
+    let nominee = { ...base };
+    try {
+      if (cat.kind === 'person') {
+        const u = await resolveUser($('awNomUser').value);
+        nominee.user_id = u.id;
+      } else if (cat.kind === 'pair') {
+        const a = await resolveUser($('awNomUserA').value);
+        const b = await resolveUser($('awNomUserB').value);
+        if (a.id === b.id) return msg('Los dos usuarios de la dupla tienen que ser distintos.', true);
+        nominee.user_a_id = a.id; nominee.user_b_id = b.id;
+      } else {
+        nominee.label = $('awNomLabel').value.trim();
+        nominee.link_url = $('awNomLink').value.trim();
+        nominee.image_url = $('awNomImageUrl').value.trim();
+        const f = $('awNomImage').files && $('awNomImage').files[0];
+        if (f) nominee.image_url = await uploadAwardImage(f);
+        if (!nominee.label) return msg('Falta el título del nominado.', true);
+        if (!nominee.link_url && !nominee.image_url) return msg('Agregá un link o una imagen.', true);
+        if (nominee.link_url && !/^https:\/\//i.test(nominee.link_url)) return msg('El link tiene que empezar con https://', true);
+      }
+    } catch (e) {
+      const reason = e && e.message ? e.message : 'error';
+      return msg('No se pudo resolver/subir: ' + reason + (reason==='user_not_found' ? ' (el usuario debe existir en el sistema)' : ''), true);
+    }
+    const r = await api('/awards_upsert_nominee', {json:{nominee}});
+    if (!r.ok) return msg('No se pudo guardar el nominado: ' + (r.reason||'error'), true);
+    await loadAwards();
+    if (cat?.id) { catSel().value = cat.id; fillCategory(byId(A.categories, cat.id)); renderNominees(); }
+    msg('Nominado guardado.');
+  }
+
+  async function toggleNominee(id) {
+    const n = byId(A.nominees, id); if (!n) return;
+    const r = await api('/awards_upsert_nominee', {json:{nominee:{...n, active: n.active === false}}});
+    if (!r.ok) return msg('No se pudo actualizar: ' + (r.reason||'error'), true);
+    await loadAwards(); msg(n.active === false ? 'Nominado activado.' : 'Nominado desactivado.');
+  }
+
+  function editNominee(id) {
+    const n = byId(A.nominees, id); if (!n) return;
+    fillNominee(n);
+    msg('Editando nominado.');
+  }
+
+  // eventos
+  edSel().addEventListener('change', () => { fillEdition(curEdition()); renderCategories(); });
+  catSel().addEventListener('change', () => { fillCategory(curCat()); renderNominees(); });
+  $('awCatKind').addEventListener('change', syncNomForm);
+  $('awSaveEdition').addEventListener('click', saveEdition);
+  $('awNewEdition').addEventListener('click', () => { edSel().value = ''; fillEdition(null); renderCategories(); msg('Nueva edición (completá y guardá).'); });
+  $('awReload').addEventListener('click', loadAwards);
+  $('awOpen').addEventListener('click', () => setStatus('open'));
+  $('awClose').addEventListener('click', () => setStatus('closed'));
+  $('awReveal').addEventListener('click', () => setStatus('revealed'));
+  $('awSaveCat').addEventListener('click', saveCategory);
+  $('awNewCat').addEventListener('click', () => { catSel().value = ''; fillCategory(null); renderNominees(); msg('Nueva categoría (completá y guardá).'); });
+  $('awDelCat').addEventListener('click', deleteCategory);
+  $('awSaveNom').addEventListener('click', saveNominee);
+  $('awNewNom').addEventListener('click', () => { fillNominee(null); msg('Nuevo nominado.'); });
+  $('awNomList').addEventListener('click', (e) => {
+    const ed = e.target.closest('[data-aw-edit]');
+    const off = e.target.closest('[data-aw-off]');
+    if (ed) editNominee(ed.getAttribute('data-aw-edit'));
+    if (off) toggleNominee(off.getAttribute('data-aw-off'));
+  });
+
+  window.awLoad = async () => { if (!A.loaded) await loadAwards(); };
+})();
 </script>
 <script>
 /* ===== Pestaña Pinturas (Fase 3) ===== */
@@ -495,7 +806,8 @@ $('pList').addEventListener('click', (e) => { const b = e.target.closest('[data-
 /* ---- pestañas y miniaturas con pintura en «Objetos» ---- */
 document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('[data-tab]').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
-  ['tabObjs','tabPaints','tabRanks','tabSets','tabFilosofos'].forEach(id => { $(id).hidden = id !== 'tab' + b.dataset.tab.charAt(0).toUpperCase() + b.dataset.tab.slice(1); });
+  ['tabObjs','tabPaints','tabRanks','tabSets','tabPremios','tabFilosofos'].forEach(id => { $(id).hidden = id !== 'tab' + b.dataset.tab.charAt(0).toUpperCase() + b.dataset.tab.slice(1); });
+  if (b.dataset.tab === 'premios' && window.awLoad) window.awLoad();
   if (b.dataset.tab === 'ranks' && window.rkLoad) rkLoad();
   if (b.dataset.tab === 'sets') renderSets();
   if (b.dataset.tab === 'paints') { pList(); pPreview(); }

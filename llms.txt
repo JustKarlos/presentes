@@ -14,6 +14,7 @@ La página muestra datos en vivo: los números del ranking se cargan al abrirla 
 ## Páginas
 - [Ranking en vivo](https://presentescoci.vercel.app/): clasificación por presentes, mensajes, tiempo activo, rachas y nivel; misiones; actividad reciente.
 - [Tienda](https://presentescoci.vercel.app/tienda): marcos, efectos de nombre e insignias; probador, compra, equipado y regalos.
+- [Los Coci Awards](https://presentescoci.vercel.app/premios): votaciones de la comunidad estilo premios de fin de año; login con Kick, voto a ciegas y revelación de ganadores.
 - Perfil público: `https://presentescoci.vercel.app/@usuario` (enlace para compartir; no se indexa).
 - Mi perfil: `https://presentescoci.vercel.app/mi-perfil` (requiere sesión de Kick; no se indexa).
 - [Mapa del sitio](https://presentescoci.vercel.app/sitemap.xml)
