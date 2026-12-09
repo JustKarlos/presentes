@@ -94,10 +94,18 @@
 .aw-stage{
   position:relative;height:clamp(330px,40vw,480px);margin:0 .2rem;
   border:1px solid rgba(255,255,255,.08);border-radius:10px;overflow:hidden;
-  background:
-    linear-gradient(180deg, rgba(10,12,16,.45), rgba(10,12,16,.78)),
-    url("/assets/bg.jpg") center 45% / cover no-repeat;
+  background:#0b100d;
   box-shadow:inset 0 0 90px rgba(0,0,0,.55);
+}
+.aw-stage::before{
+  content:"";position:absolute;inset:-8px;z-index:0;pointer-events:none;
+  background:url("/assets/bg.jpg") center 45% / cover no-repeat;
+  filter:blur(2.5px) brightness(0.75);
+  transform:scale(1.03);
+}
+.aw-stage::after{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(circle at 50% 45%, transparent 45%, rgba(0,0,0,.65) 100%);
 }
 .aw-stage canvas{position:absolute;inset:0;display:block;width:100%;height:100%;z-index:1}
 .aw-stage.is-roomy{height:clamp(340px,42vw,480px)}

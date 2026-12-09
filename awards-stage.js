@@ -250,10 +250,11 @@
     camera.position.set(0, 2.15, 6);
     camera.lookAt(0, 0.95, 0);
 
-    ambient = new THREE.AmbientLight(0xffffff, 0.72);
+    // Luz ambiental fría verdosa para integrar con la selva; foco cálido para la selección.
+    ambient = new THREE.AmbientLight(0x6b8e78, 0.6);
     scene.add(ambient);
 
-    sunLight = new THREE.DirectionalLight(0xfff2d6, 1.75);
+    sunLight = new THREE.DirectionalLight(0xffe4b5, 1.65);
     sunLight.position.set(3.2, 6.5, 7);
     if (!reduced) {
       sunLight.castShadow = true;
@@ -271,32 +272,15 @@
     fill.position.set(-3.5, 2.5, 5.5);
     scene.add(fill);
 
+    // Piso transparente: solo recibe sombras para que se vea el fondo.
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(40, 40),
-      new THREE.ShadowMaterial({ opacity: 0.42 })
+      new THREE.ShadowMaterial({ opacity: 0.55 })
     );
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = 0;
     ground.receiveShadow = true;
     scene.add(ground);
-
-    // Pedestal/altar de piedra oscura (estilo sala de premiación).
-    floor = new THREE.Mesh(
-      new THREE.CylinderGeometry(5.2, 5.6, 0.28, 64),
-      new THREE.MeshStandardMaterial({ color: 0x1a1d24, roughness: 0.82, metalness: 0.18 })
-    );
-    floor.position.y = -0.14;
-    floor.receiveShadow = true;
-    scene.add(floor);
-
-    const disc = new THREE.Mesh(
-      new THREE.CircleGeometry(5.1, 64),
-      new THREE.MeshStandardMaterial({ color: 0x171a20, roughness: 0.92, metalness: 0.1 })
-    );
-    disc.rotation.x = -Math.PI / 2;
-    disc.position.y = 0.005;
-    disc.receiveShadow = true;
-    scene.add(disc);
 
     crateGeo = new THREE.BoxGeometry(1, 1, 1);
 
@@ -321,9 +305,12 @@
     winnerLight = new THREE.PointLight(0xffc21a, 0, 4.5, 2);
     scene.add(winnerLight);
 
-    focusLight = new THREE.PointLight(0xffd36a, 0, 9, 2);
-    focusLight.position.set(0, 3.2, 2.2);
+    // Foco cálido que sigue a la caja seleccionada.
+    focusLight = new THREE.SpotLight(0xffe4b5, 0, 14, Math.PI / 5, 0.45, 1.2);
+    focusLight.position.set(0, 4.2, 2.8);
+    focusLight.castShadow = false;
     scene.add(focusLight);
+    scene.add(focusLight.target);
 
     // Sin partículas (ruido visual). La profundidad la da el suelo/sombra.
 
@@ -668,27 +655,33 @@
     if (!win && API.selectedId) target = crates.get(String(API.selectedId)) || null;
 
     if (target) {
-      // El foco sigue suavemente a la caja seleccionada.
+      // Foco cálido que sigue suavemente a la caja seleccionada.
       const tx = target.mesh.position.x;
-      const ty = target.mesh.position.y + 2.1;
-      const tz = target.mesh.position.z + 1.4;
+      const ty = target.mesh.position.y + 3.2;
+      const tz = target.mesh.position.z + 2.4;
       if (staticMode || reduced) {
         focusLight.position.set(tx, ty, tz);
+        if (focusLight.target) focusLight.target.position.set(target.mesh.position.x, target.mesh.position.y, target.mesh.position.z);
       } else {
         focusLight.position.x += (tx - focusLight.position.x) * 0.08;
         focusLight.position.y += (ty - focusLight.position.y) * 0.08;
         focusLight.position.z += (tz - focusLight.position.z) * 0.08;
+        if (focusLight.target) {
+          focusLight.target.position.x += (target.mesh.position.x - focusLight.target.position.x) * 0.12;
+          focusLight.target.position.y += (target.mesh.position.y - focusLight.target.position.y) * 0.12;
+          focusLight.target.position.z += (target.mesh.position.z - focusLight.target.position.z) * 0.12;
+        }
       }
-
-      const pulse = (!staticMode && !reduced && now) ? (Math.sin(now / 520) * 0.16) : 0;
-      focusLight.intensity = 2.8 + pulse;
-      ambient.intensity = 0.55;
-      sunLight.intensity = 1.15;
+      if (focusLight.target) focusLight.target.updateMatrixWorld();
+      const pulse = (!staticMode && !reduced && now) ? (Math.sin(now / 520) * 0.12) : 0;
+      focusLight.intensity = 3.2 + pulse;
+      ambient.intensity = 0.45;
+      sunLight.intensity = 0.95;
     } else {
       focusLight.intensity = 0;
-      ambient.intensity = 0.95;
-      sunLight.intensity = 2.15;
-
+      if (focusLight.target) { focusLight.target.position.set(0, 0.5, 0); focusLight.target.updateMatrixWorld(); }
+      ambient.intensity = 0.6;
+      sunLight.intensity = 1.65;
     }
   }
 
