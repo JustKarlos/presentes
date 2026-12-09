@@ -1,0 +1,718 @@
+/* awards-stage.js — escenario 3D de cajas para una categoría de Los Coci Awards.
+   Script clásico: carga three.js con import() y expone window.AwardsStage.
+   Las placas de los nominados son HTML real (accesible, nítido) ancladas a la
+   tapa de cada caja; la caja seleccionada se levanta y la del ganador usa el
+   arte de Crash, como el podio del ranking. */
+(() => {
+  const stage = document.getElementById('awStage');
+  const canvas = document.getElementById('awCanvas');
+  const plaqueRoot = document.getElementById('awPlaques');
+  if (!stage || !canvas || !plaqueRoot) return;
+
+  const esc = window.esc || (s => String(s ?? ''));
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pctLabel = (window.Awards && window.Awards.pctLabel) || (p => `${Math.round(Number(p) || 0)}%`);
+
+  const API = {
+    mounted: false,
+    failed: false,
+    items: [],
+    selectedId: null,
+    votedId: null,
+    setItems,
+    setSelection,
+    setVoted,
+    celebrate,
+    resize,
+  };
+  window.AwardsStage = API;
+
+  const plaques = new Map();
+  const crates = new Map();
+
+  let started = false;
+  let THREE = null;
+  let renderer = null;
+  let scene = null;
+  let camera = null;
+  let winnerLight = null;
+  let raycaster = null;
+  let pointer = null;
+  let crateGeo = null;
+  let crateMat = null;
+  let selectedMat = null;
+  let winnerMats = null;
+  let winnerSelectedMats = null;
+  let frameId = 0;
+  let lastTime = 0;
+  let hoverId = null;
+  let visible = true;
+
+  const clamp01 = t => Math.max(0, Math.min(1, t));
+  const easeOut = t => 1 - Math.pow(1 - t, 3);
+
+  /* ---------- placas (HTML) ---------- */
+
+  function buildPlaques() {
+    plaqueRoot.innerHTML = '';
+    plaques.clear();
+    for (const item of API.items) {
+      const interactive = item.interactive !== false;
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'aw-plaque'
+        + (item.pair ? ' is-pair' : '')
+        + (item.result && item.result.winner ? ' is-winner' : '');
+      el.dataset.awSelect = String(item.id);
+      el.disabled = !interactive;
+      el.setAttribute('aria-label', interactive
+        ? `Elegir a ${item.label || 'nominado'}`
+        : `${item.label || 'Nominado'}${item.result && item.result.winner ? ', ganador' : ''}`);
+      el.setAttribute('aria-pressed', 'false');
+
+      const result = item.result
+        ? `<span class="aw-plq-res">
+             <span class="aw-plq-bar" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, Number(item.result.pct) || 0)).toFixed(2)}%"></i></span>
+             <b>${esc(pctLabel(item.result.pct))}</b>
+           </span>`
+        : '';
+      const winner = item.result && item.result.winner
+        ? '<span class="aw-plq-win">Ganador</span>'
+        : '';
+
+      el.innerHTML = `
+        ${winner}
+        <span class="aw-plq-ava">${item.avatarHtml || ''}</span>
+        <span class="aw-plq-body">
+          <span class="aw-plq-name">${item.nameHtml || esc(item.label || 'Nominado')}</span>
+          ${item.sub ? `<span class="aw-plq-sub">${esc(item.sub)}</span>` : ''}
+          ${result}
+        </span>
+        <span class="aw-plq-voted" hidden>Tu voto</span>
+      `;
+      el.addEventListener('click', () => {
+        stage.dispatchEvent(new CustomEvent('aw:select', { detail: { id: String(item.id) }, bubbles: true }));
+      });
+      plaqueRoot.appendChild(el);
+      plaques.set(String(item.id), el);
+    }
+    stage.classList.toggle('is-roomy', API.items.length > 0 && API.items.length <= 3);
+    updateDensity();
+    measurePlaques();
+    updatePlaqueStates();
+  }
+
+  /* Las placas se miden una vez por cambio de contenido; la animación solo
+     lee esos valores para no forzar layout en cada cuadro. */
+  function measurePlaques() {
+    for (const el of plaques.values()) {
+      el._w = el.offsetWidth || 120;
+      el._h = el.offsetHeight || 60;
+    }
+  }
+
+  function updateDensity() {
+    const n = API.items.length;
+    const dense = n >= 5 || (n >= 4 && stage.clientWidth < 720);
+    stage.classList.toggle('is-dense', dense);
+  }
+
+  function updatePlaqueStates() {
+    for (const [id, el] of plaques) {
+      const selected = API.selectedId === id;
+      const voted = API.votedId === id;
+      el.classList.toggle('is-selected', selected);
+      el.classList.toggle('is-voted', voted);
+      el.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      const badge = el.querySelector('.aw-plq-voted');
+      if (badge) badge.hidden = !voted;
+    }
+  }
+
+  /* ---------- API ---------- */
+
+  function setItems(items) {
+    API.items = Array.isArray(items) ? items.map(x => ({ ...x, id: String(x.id) })) : [];
+    const selectedStillThere = API.selectedId && API.items.some(i => i.id === API.selectedId);
+    if (!selectedStillThere) API.selectedId = null;
+    const votedStillThere = API.votedId && API.items.some(i => i.id === API.votedId);
+    if (!votedStillThere) API.votedId = null;
+    buildPlaques();
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        if (API.mounted) resize();          // vuelve a medir placas y reencaja la cámara
+        else measurePlaques();
+      });
+    }
+    if (API.failed || !API.items.length) return;
+    if (API.mounted) {
+      buildCrates();
+      applyMaterials();
+    } else {
+      ensureInit();
+    }
+  }
+
+  function setSelection(id) {
+    API.selectedId = id ? String(id) : null;
+    updatePlaqueStates();
+    applyMaterials();
+    if (reduced && API.mounted) {
+      poseStatic();
+      renderOnce();
+    }
+  }
+
+  function setVoted(id) {
+    API.votedId = id ? String(id) : null;
+    updatePlaqueStates();
+  }
+
+  function celebrate(id) {
+    const key = String(id || '');
+    const el = plaques.get(key);
+    if (el) {
+      el.classList.add('is-hit');
+      setTimeout(() => el.classList.remove('is-hit'), 700);
+    }
+    const crate = crates.get(key);
+    if (crate && !reduced) crate.jumpAt = performance.now();
+  }
+
+  function resize() {
+    if (!API.mounted || !renderer) return;
+    const w = stage.clientWidth;
+    const h = stage.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    updateDensity();
+    measurePlaques();
+    const layout = computeLayout(API.items);
+    API.items.forEach((item, i) => {
+      const c = crates.get(item.id);
+      if (c && layout[i]) c.base = layout[i];
+    });
+    updateCamera(layout);
+    if (reduced) {
+      poseStatic();
+      renderOnce();
+    } else if (!frameId) {
+      startLoop();
+    }
+  }
+
+  /* ---------- carga diferida de three ---------- */
+
+  function ensureInit() {
+    if (started) return;
+    started = true;
+    import('/assets/vendor/three/three.module.js')
+      .then(mod => initThree(mod))
+      .catch(err => {
+        console.error('AwardsStage', err);
+        failFallback();
+      });
+  }
+
+  function failFallback() {
+    API.failed = true;
+    stage.classList.add('no3d', 'is-live');
+    canvas.hidden = true;
+  }
+
+  function initThree(mod) {
+    THREE = mod;
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+    } catch (err) {
+      console.error('AwardsStage WebGL', err);
+      failFallback();
+      return;
+    }
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setClearColor(0x000000, 0);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    if (!reduced) {
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    }
+
+    scene = new THREE.Scene();
+
+    camera = new THREE.PerspectiveCamera(44, 1, 0.1, 100);
+    camera.position.set(0, 2.15, 6);
+    camera.lookAt(0, 0.95, 0);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.95));
+
+    const sun = new THREE.DirectionalLight(0xfff2d6, 2.15);
+    sun.position.set(3.2, 6.5, 7);
+    if (!reduced) {
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(1024, 1024);
+      sun.shadow.camera.near = 0.5;
+      sun.shadow.camera.far = 30;
+      sun.shadow.camera.left = -7;
+      sun.shadow.camera.right = 7;
+      sun.shadow.camera.top = 7;
+      sun.shadow.camera.bottom = -7;
+    }
+    scene.add(sun);
+
+    const fill = new THREE.DirectionalLight(0xffffff, 0.55);
+    fill.position.set(-3.5, 2.5, 5.5);
+    scene.add(fill);
+
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(40, 40),
+      new THREE.ShadowMaterial({ opacity: 0.38 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = 0;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    crateGeo = new THREE.BoxGeometry(1, 1, 1);
+
+    const loader = new THREE.TextureLoader();
+    const crateTex = loader.load('/assets/caja.png');
+    crateTex.colorSpace = THREE.SRGBColorSpace;
+    const crashTex = loader.load('/assets/crashcaja.png');
+    crashTex.colorSpace = THREE.SRGBColorSpace;
+
+    crateMat = new THREE.MeshStandardMaterial({ map: crateTex, roughness: 0.72, metalness: 0.08 });
+    selectedMat = crateMat.clone();
+    selectedMat.emissive = new THREE.Color(0xff9a1f);
+    selectedMat.emissiveIntensity = 0.22;
+
+    const winnerMat = new THREE.MeshStandardMaterial({ map: crashTex, roughness: 0.68, metalness: 0.1 });
+    winnerMats = [winnerMat, winnerMat, crateMat, crateMat, winnerMat, winnerMat];
+    const winnerSel = winnerMat.clone();
+    winnerSel.emissive = new THREE.Color(0xffc21a);
+    winnerSel.emissiveIntensity = 0.28;
+    winnerSelectedMats = [winnerSel, winnerSel, selectedMat, selectedMat, winnerSel, winnerSel];
+
+    winnerLight = new THREE.PointLight(0xffc21a, 0, 4.5, 2);
+    scene.add(winnerLight);
+
+    raycaster = new THREE.Raycaster();
+    pointer = new THREE.Vector2();
+
+    API.mounted = true;
+    stage.classList.add('is-3d', 'is-live');
+
+    buildCrates();
+    bindPointer();
+    observeStage();
+
+    if (reduced) {
+      poseStatic();
+      renderOnce();
+    } else {
+      startLoop();
+    }
+  }
+
+  /* ---------- escena ---------- */
+
+  function materialFor(item, selected) {
+    if (item.result && item.result.winner) return selected ? winnerSelectedMats : winnerMats;
+    return selected ? selectedMat : crateMat;
+  }
+
+  function applyMaterials() {
+    if (!API.mounted) return;
+    for (const c of crates.values()) {
+      const selected = c.item.id === API.selectedId;
+      c.mesh.material = materialFor(c.item, selected);
+    }
+  }
+
+  function buildCrates() {
+    if (!API.mounted) return;
+    for (const c of crates.values()) scene.remove(c.mesh);
+    crates.clear();
+
+    const layout = computeLayout(API.items);
+    const now = performance.now();
+    API.items.forEach((item, i) => {
+      const base = layout[i] || { x: 0, y: 0.5, z: 0, rotY: 0 };
+      const mesh = new THREE.Mesh(crateGeo, materialFor(item, item.id === API.selectedId));
+      mesh.castShadow = !reduced;
+      mesh.userData.id = item.id;
+      scene.add(mesh);
+
+      let support = null;
+      if (base.support) {
+        support = new THREE.Mesh(crateGeo, crateMat);
+        support.castShadow = !reduced;
+        scene.add(support);
+      }
+
+      const c = {
+        item,
+        mesh,
+        support,
+        base,
+        introStart: now + i * 90,
+        introT: reduced ? 1 : 0,
+        lift: 0,
+        jumpAt: 0,
+      };
+      mesh.position.set(base.x, reduced ? base.y : base.y + 3.4, base.z);
+      mesh.rotation.set(reduced ? 0 : 0.14, reduced ? base.rotY : base.rotY - 0.22, reduced ? 0 : 0.07);
+      if (support) {
+        support.position.set(base.x, reduced ? base.y - 1 : base.y + 2.4, base.z);
+        support.rotation.copy(mesh.rotation);
+      }
+      crates.set(item.id, c);
+    });
+
+    updateCamera(layout);
+    if (reduced) {
+      poseStatic();
+      renderOnce();
+    }
+    updatePlaquePositions();
+  }
+
+  function computeLayout(items) {
+    const n = items.length;
+    const out = [];
+    if (!n) return out;
+    const BASE = 0.5;                                   // la caja apoya en el piso (y = 0)
+    const winner = items[0] && items[0].result && items[0].result.winner;
+    const winnerUp = n <= 3 && !!winner;
+
+    if (n <= 3) {
+      // Podio: el ganador sube a una caja de apoyo; 2.º y 3.º quedan al piso.
+      const pod = [
+        { x: 0, y: BASE + (winnerUp ? 1 : 0), z: 0.05, rotY: 0, support: winnerUp },
+        { x: -1.9, y: BASE, z: 0.2, rotY: -0.14 },
+        { x: 1.9, y: BASE, z: 0.2, rotY: 0.14 },
+      ];
+      for (let i = 0; i < n; i++) out.push(pod[i]);
+      return out;
+    }
+
+    const twoRows = n > 6;
+    if (!twoRows) {
+      const spread = n <= 4 ? 2.05 : n <= 6 ? 2.55 : 3.15;
+      const slots = [];
+      for (let i = 0; i < n; i++) {
+        const t = (i / (n - 1)) * 2 - 1;
+        slots.push({
+          x: t * spread,
+          y: BASE,
+          z: 0.55 * (1 - t * t) - 0.2,
+          rotY: -t * 0.08,
+        });
+      }
+      // Al revelar, el ganador (índice 0) va al centro para que se destaque.
+      if (winner) {
+        const center = Math.floor((n - 1) / 2);
+        const order = [];
+        for (let i = 0; i < n; i++) order.push(i);
+        order.splice(0, 1);
+        order.splice(center, 0, 0); // coloca ganador en el centro
+        for (let i = 0; i < n; i++) {
+          const slot = { ...slots[i] };
+          if (order[i] === 0) {
+            slot.y = BASE + 0.55;
+            slot.z += 0.18;
+            slot.rotY = 0;
+            slot.support = true;
+          }
+          out.push(slot);
+        }
+        // out está por posición de slot; hay que mapear por item index.
+        // Reordenar: queremos out[itemIndex] = slot asignado a ese item.
+        const byItem = new Array(n);
+        for (let i = 0; i < n; i++) byItem[order[i]] = out[i];
+        return byItem;
+      }
+      return slots;
+    }
+
+    const front = Math.ceil(n / 2);
+    const counts = [front, n - front];
+    counts.forEach((count, r) => {
+      const z = r === 0 ? 0.55 : -1.15;
+      const spread = count <= 2 ? 0.95 : count === 3 ? 1.85 : 2.65;
+      for (let i = 0; i < count; i++) {
+        const t = count === 1 ? 0 : (i / (count - 1)) * 2 - 1;
+        out.push({
+          x: t * spread,
+          y: BASE + (r === 1 ? 1 : 0),                  // la fila de atrás va sobre tarima
+          z: z - 0.2 * Math.abs(t),
+          rotY: -t * 0.08,
+          support: r === 1,
+        });
+      }
+    });
+    // En 2 filas, si hay ganador (índice 0) dale un leve destaque sin romper filas.
+    if (winner && out[0]) {
+      out[0].y = BASE + 0.55;
+      out[0].z += 0.12;
+      out[0].support = true;
+    }
+    return out;
+  }
+
+  /* La cámara se resuelve encajando el volumen real de las cajas (más el alto
+     de la placa) dentro del escenario: así 3, 4 u 8 nominados llenan el panel
+     sin quedar chicos ni recortarse. Se prueba de cerca hacia atrás y se usa la
+     primera distancia donde todo entra, que es la más grande posible. */
+  function updateCamera(layout) {
+    if (!camera || !layout.length) return;
+    const w = stage.clientWidth || 1;
+    const h = stage.clientHeight || 1;
+    const mobile = w < 720;
+    const fov = mobile ? 52 : 44;
+    const aspect = w / h;
+    const pitch = mobile ? 0.40 : 0.31;                 // radianes de picado
+    const limitX = mobile ? 0.88 : 0.92;
+    const limitY = 0.86;
+    const topOf = p => p.y + 0.5;                       // tapa de la caja/pila
+    const plaquePx = Math.max(62, ...[...plaques.values()].map(el => el._h || 62));
+
+    const tanHalf = Math.tan(fov * Math.PI / 360);
+    const v = new THREE.Vector3();
+    camera.fov = fov;
+    camera.aspect = aspect;
+
+    /* Placa que va sobre la tapa: 0.12 de aire + su alto en píxeles convertido
+       a mundo con la distancia real de esa caja a la cámara. */
+    const reserveFor = (p, z) => {
+      const perPx = 2 * tanHalf * Math.max(1, z - p.z) / h;
+      return 0.12 + (plaquePx + 12) * perPx;
+    };
+
+    const place = (z, midY) => {
+      camera.position.set(0, midY + z * Math.tan(pitch), z);
+      camera.lookAt(0, midY, 0);
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+    };
+
+    const span = (z, midY) => {
+      place(z, midY);
+      const out = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
+      const track = (x, y, zz) => {
+        v.set(x, y, zz).project(camera);
+        if (v.x < out.minX) out.minX = v.x;
+        if (v.x > out.maxX) out.maxX = v.x;
+        if (v.y < out.minY) out.minY = v.y;
+        if (v.y > out.maxY) out.maxY = v.y;
+      };
+      for (const p of layout) {
+        const top = topOf(p);
+        for (const dx of [-0.62, 0, 0.62]) {
+          for (const dz of [-0.62, 0.62]) {
+            track(p.x + dx, 0, p.z + dz);
+            track(p.x + dx, top, p.z + dz);
+          }
+        }
+        track(p.x, top + reserveFor(p, z), p.z);
+      }
+      return out;
+    };
+
+    const topAll = (z) => Math.max(...layout.map(p => topOf(p) + reserveFor(p, z)));
+    let best = 12;
+    for (let z = 2.2; z <= 12.0001; z += 0.02) {
+      const s = span(z, topAll(z) / 2);
+      best = z;
+      if (s.minX > -limitX && s.maxX < limitX && s.minY > -limitY && s.maxY < limitY) break;
+    }
+
+    /* El encuadre vertical se corrige con lo que realmente se proyecta: la
+       perspectiva deja la fila de cajas un poco baja aunque el centro del
+       volumen esté en el medio. Tres pasadas alcanzan. */
+    let midY = topAll(best) / 2;
+    for (let pass = 0; pass < 3; pass++) {
+      const s = span(best, midY);
+      const off = (s.minY + s.maxY) / 2;
+      if (Math.abs(off) < 0.012) break;
+      midY += off * tanHalf * best;
+    }
+    place(best, midY);
+  }
+
+  function poseStatic() {
+    if (!API.mounted) return;
+    for (const c of crates.values()) {
+      const selected = c.item.id === API.selectedId;
+      c.mesh.position.set(c.base.x, c.base.y + (selected ? 0.12 : 0), c.base.z);
+      c.mesh.rotation.set(0, c.base.rotY, 0);
+      c.mesh.scale.setScalar(selected ? 1.045 : 1);
+      if (c.support) {
+        c.support.position.set(c.base.x, c.base.y - 1, c.base.z);
+        c.support.rotation.set(0, c.base.rotY, 0);
+      }
+    }
+    updateWinnerLight(performance.now());
+    updatePlaquePositions();
+  }
+
+  function updateScene(now, dt) {
+    for (const c of crates.values()) {
+      const selected = c.item.id === API.selectedId;
+      const hovered = hoverId === c.item.id;
+      const targetLift = selected ? 0.13 : (hovered ? 0.055 : 0);
+      c.lift += (targetLift - c.lift) * Math.min(1, dt * 14);
+
+      const t = easeOut(clamp01((now - c.introStart) / 780));
+      c.introT = t;
+
+      let jump = 0;
+      let squash = 1;
+      if (c.jumpAt) {
+        const jt = (now - c.jumpAt) / 720;
+        if (jt >= 1) {
+          c.jumpAt = 0;
+        } else {
+          jump = Math.sin(jt * Math.PI * 3) * 0.24 * (1 - jt);
+          squash = 1 - Math.sin(jt * Math.PI) * 0.07;
+        }
+      }
+
+      const bob = selected ? Math.sin(now / 520) * 0.03 * t : 0;
+      const y = c.base.y + (1 - t) * 3.4 + c.lift + bob + jump;
+      c.mesh.position.set(c.base.x, y, c.base.z);
+      c.mesh.rotation.set((1 - t) * 0.14, c.base.rotY + (1 - t) * -0.22, (1 - t) * 0.07);
+      if (c.support) {
+        c.support.position.set(c.base.x, y - 1, c.base.z);
+        c.support.rotation.copy(c.mesh.rotation);
+        c.support.visible = t > 0.02;
+      }
+
+      const s = selected ? 1.045 : (hovered ? 1.02 : 1);
+      c.mesh.scale.set(s, s * squash, s);
+    }
+    updateWinnerLight(now);
+    updatePlaquePositions();
+  }
+
+  function updateWinnerLight(now) {
+    if (!winnerLight) return;
+    let winner = null;
+    for (const c of crates.values()) {
+      if (c.item.result && c.item.result.winner) { winner = c; break; }
+    }
+    if (!winner) {
+      winnerLight.intensity = 0;
+      return;
+    }
+    winnerLight.position.set(winner.mesh.position.x, winner.mesh.position.y + 1.15, winner.mesh.position.z + 0.5);
+    winnerLight.intensity = reduced ? 3.6 : 3.6 + Math.sin(now / 420) * 0.8;
+  }
+
+  function updatePlaquePositions() {
+    if (!camera || !API.mounted) return;
+    const w = stage.clientWidth || 1;
+    const h = stage.clientHeight || 1;
+    const v = new THREE.Vector3();
+    for (const c of crates.values()) {
+      const el = plaques.get(c.item.id);
+      if (!el) continue;
+      v.set(c.mesh.position.x, c.mesh.position.y + 0.62, c.mesh.position.z).project(camera);
+      let x = (v.x * 0.5 + 0.5) * w;
+      let y = (-v.y * 0.5 + 0.5) * h;
+      const halfW = (el._w || 120) / 2;
+      const plaqueH = el._h || 60;
+      x = Math.max(halfW + 4, Math.min(w - halfW - 4, x));
+      if (y - plaqueH < 6) y = plaqueH + 6;          // nunca recorta la placa ganadora
+      if (y > h + 40) y = h + 40;
+      const onScreen = v.z < 1 && y > -6 && y < h + 70;
+      el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
+      el.style.opacity = onScreen && c.introT > 0.06 ? '1' : '0';
+      el.style.zIndex = String(100 + Math.round(c.mesh.position.z * 10));
+    }
+  }
+
+  /* ---------- puntero ---------- */
+
+  function bindPointer() {
+    if (!raycaster) return;
+    const hitId = (event) => {
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const meshes = [];
+      for (const c of crates.values()) meshes.push(c.mesh);
+      const hit = raycaster.intersectObjects(meshes, false)[0];
+      return hit && hit.object && hit.object.userData ? hit.object.userData.id || null : null;
+    };
+
+    canvas.addEventListener('pointermove', (event) => {
+      if (event.pointerType && event.pointerType !== 'mouse') return;
+      const id = hitId(event);
+      if (id !== hoverId) {
+        hoverId = id;
+        canvas.style.cursor = id ? 'pointer' : 'default';
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('pointerleave', () => {
+      hoverId = null;
+      canvas.style.cursor = 'default';
+    });
+
+    canvas.addEventListener('click', (event) => {
+      const id = hitId(event);
+      if (!id) return;
+      stage.dispatchEvent(new CustomEvent('aw:select', { detail: { id }, bubbles: true }));
+    });
+  }
+
+  /* ---------- bucle ---------- */
+
+  function startLoop() {
+    if (reduced || !API.mounted || frameId) return;
+    lastTime = 0;
+    frameId = requestAnimationFrame(tick);
+  }
+
+  function stopLoop() {
+    if (!frameId) return;
+    cancelAnimationFrame(frameId);
+    frameId = 0;
+  }
+
+  function tick(now) {
+    frameId = requestAnimationFrame(tick);
+    if (!lastTime) lastTime = now;
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    updateScene(now, dt);
+    renderOnce();
+  }
+
+  function renderOnce() {
+    if (renderer && scene && camera) renderer.render(scene, camera);
+  }
+
+  function observeStage() {
+    if (!('IntersectionObserver' in window)) return;
+    const io = new IntersectionObserver(entries => {
+      visible = !!(entries[0] && entries[0].isIntersecting);
+      if (visible) startLoop();
+      else stopLoop();
+    }, { rootMargin: '160px 0px' });
+    io.observe(stage);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stopLoop();
+      else if (visible) startLoop();
+    });
+    if ('ResizeObserver' in window) {
+      const ro = new ResizeObserver(() => resize());
+      ro.observe(stage);
+    } else {
+      window.addEventListener('resize', resize);
+    }
+  }
+})();
