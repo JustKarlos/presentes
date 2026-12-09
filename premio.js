@@ -95,18 +95,39 @@
     };
   }
 
+  function avatarFromUrl(url, label, size) {
+    const safe = Awards.safeUrl(url);
+    const alt = esc(label || 'Nominado');
+    if (safe) {
+      return `<img class="av" src="${esc(safe)}" alt="${alt}" loading="lazy" referrerpolicy="no-referrer" style="width:${size}px;height:${size}px;object-fit:cover;border-radius:50%">`;
+    }
+    return avatar({ username: label || '?' }, size);
+  }
+
+  function hostLabel(url) {
+    try { return new URL(url).hostname.replace(/^www\./,''); } catch (_) { return ''; }
+  }
+
   function personItem(n) {
     const u = userOf(n.user_id);
-    const label = displayName(u, n.label);
+    const manual = !u;
+    const label = manual ? (String(n.label || '').trim() || 'Nominado') : displayName(u, n.label);
+    const link = Awards.safeUrl(n.link_url);
+    const avatarHtml = manual
+      ? `<span class="aw-plq-ava-in">${avatarFromUrl(n.image_url, label, 64)}</span>`
+      : `<span class="aw-plq-ava-in">${safeAvatar(u, 64)}</span>`;
+    let sub = 'Nominado';
+    if (u && u.username) sub = `@${u.username}`;
+    else if (link) sub = hostLabel(link) || 'Perfil';
     return {
       id: n.id,
       kind: 'person',
       label,
       name: label,
       nameHtml: u ? nameHtml(u) : esc(label),
-      sub: u && u.username ? `@${u.username}` : 'Nominado',
-      avatarHtml: `<span class="aw-plq-ava-in">${safeAvatar(u, 64)}</span>`,
-      link: '',
+      sub,
+      avatarHtml,
+      link,
       sort: Number(n.sort) || 0,
     };
   }
@@ -114,6 +135,26 @@
   function pairItem(n) {
     const a = userOf(n.user_a_id);
     const b = userOf(n.user_b_id);
+    // Dupla manual (sin usuarios en DB)
+    if (!a && !b) {
+      const label = String(n.label || '').trim() || 'Dupla nominada';
+      const link = Awards.safeUrl(n.link_url);
+      const img = Awards.safeUrl(n.image_url);
+      return {
+        id: n.id,
+        kind: 'pair',
+        label,
+        name: label,
+        nameHtml: esc(label),
+        sub: link ? (hostLabel(link) || 'Dupla') : 'Dupla',
+        avatarHtml: img
+          ? `<span class="aw-pair"><span class="aw-plq-ava-in">${avatarFromUrl(img, label, 64)}</span></span>`
+          : `<span class="aw-pair"><span class="aw-plq-ava-in">${avatar({username:label}, 58)}</span></span>`,
+        pair: true,
+        link,
+        sort: Number(n.sort) || 0,
+      };
+    }
     const nameA = displayName(a, 'Nominado');
     const nameB = displayName(b, 'Nominada');
     const label = `${nameA} + ${nameB}`;
@@ -190,10 +231,6 @@
     syncListSelection();
   }
 
-  function focusPick(id) {
-    const card = root.querySelector(`.aw-npick[data-id="${cssEscape(id)}"]`);
-    if (card) card.focus({ preventScroll: true });
-  }
 
   function cssEscape(value) {
     const s = String(value);
@@ -229,12 +266,10 @@
       }
       setMsg(`Voto guardado: ${item ? item.name : 'nominado'}. Podés cambiarlo hasta el cierre.`, 'ok');
       renderDock();
-      renderList();
-      syncPicker();
-      const mg = el('awMediaGrid');
-      if (mg && !mg.hidden) renderMediaCards(mg);
-      focusPick(id);
-      return;
+    syncPicker();
+    const mg = el('awMediaGrid');
+    if (mg && !mg.hidden) renderMediaCards(mg);
+    return;
     }
     setMsg(voteReasonText(res && res.reason), 'err');
     if (res && res.reason === 'no_session') {
@@ -501,76 +536,10 @@
 
   /* ---------- ficha ---------- */
 
-  function resultBar(item) {
-    if (!item.result) return '';
-    return `<span class="aw-nbar" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, item.result.pct)).toFixed(2)}%"></i></span>`;
-  }
 
-  function renderList() {
-    const list = el('awNomList');
-    if (!list) return;
-    const revealed = state.revealed;
-
-    list.innerHTML = state.items.map((item, index) => {
-      const rank = revealed ? index + 1 : 0;
-      const isVoted = state.votedId === item.id;
-      const selectable = state.open && !revealed;
-      const action = selectable
-        ? `<button type="button" class="aw-npick${item.id === state.selectedId ? ' is-selected' : ''}" data-id="${esc(item.id)}" aria-pressed="${item.id === state.selectedId ? 'true' : 'false'}">
-             ${isVoted ? 'Tu voto' : item.id === state.selectedId ? 'Elegido' : 'Elegir'}
-           </button>`
-        : isVoted
-          ? '<span class="aw-nvoted">Tu voto</span>'
-          : '';
-      const link = item.link
-        ? `<a class="aw-nlink" href="${esc(item.link)}" target="_blank" rel="noopener noreferrer">Ver clip<span aria-hidden="true"> ↗</span></a>`
-        : '';
-      const score = revealed
-        ? `<span class="aw-nscore"><b>${esc(Awards.pctLabel(item.pct))}</b><span>${nf(item.votes)} ${item.votes === 1 ? 'voto' : 'votos'}</span></span>`
-        : '';
-      const cls = [
-        'aw-nrow',
-        revealed && item.result && item.result.winner ? 'is-winner' : '',
-        isVoted ? 'is-voted' : '',
-        item.id === state.selectedId && selectable ? 'is-selected' : '',
-      ].filter(Boolean).join(' ');
-
-      return `<li class="${cls}" data-id="${esc(item.id)}">
-        ${revealed ? `<span class="aw-nrank${item.result && item.result.winner ? ' gold' : ''}" aria-label="Puesto ${rank}">${rank}</span>` : '<span class="aw-nrank aw-nrank-dot" aria-hidden="true">•</span>'}
-        <span class="aw-nava${item.pair ? ' is-pair' : ''}${item.kind === 'media' ? ' is-media' : ''}">${item.avatarHtml}</span>
-        <span class="aw-nbody">
-          <span class="aw-nname">${item.nameHtml}</span>
-          <span class="aw-nsub">${esc(item.sub)}</span>
-          ${resultBar(item)}
-        </span>
-        <span class="aw-ntail">
-          ${score}
-          ${link}
-          ${action}
-        </span>
-      </li>`;
-    }).join('');
-
-    list.querySelectorAll('.aw-npick').forEach(btn => {
-      btn.addEventListener('click', () => select(btn.getAttribute('data-id')));
-    });
-  }
 
   /* Mantiene la ficha en sincronía al elegir sin destruir el botón enfocado. */
   function syncListSelection() {
-    const list = el('awNomList');
-    if (!list) return;
-    list.querySelectorAll('.aw-nrow').forEach(row => {
-      const id = row.getAttribute('data-id');
-      const on = id === state.selectedId;
-      row.classList.toggle('is-selected', on);
-      const btn = row.querySelector('.aw-npick');
-      if (btn) {
-        btn.classList.toggle('is-selected', on);
-        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-        if (state.votedId !== id) btn.textContent = on ? 'Elegido' : 'Elegir';
-      }
-    });
     syncMediaSelection();
     syncPicker();
   }
@@ -668,7 +637,6 @@
 
   function renderEmptyNominees() {
     const wrap = el('awStageWrap');
-    const detail = el('awDetail');
     const media = el('awMediaGrid');
     const picks = el('awPickRow');
     if (wrap) wrap.hidden = true;
@@ -677,16 +645,9 @@
     const text = state.open
       ? 'Todavía no hay nominados en esta categoría. Volvé pronto.'
       : Awards.statusInfo(state.edition.status).catLead;
-    if (detail) {
-      detail.hidden = false;
-      const title = el('awNomTitle');
-      if (title) title.textContent = 'Nominados';
-      const list = el('awNomList');
-      if (list) list.innerHTML = `<li class="aw-empty">${esc(text)}</li>`;
-    }
     const dock = el('awDock');
     if (dock) dock.innerHTML = '';
-    setMsg('', '');
+    setMsg(text, '');
   }
 
   /* ---------- celebración (revelación) ---------- */
@@ -810,14 +771,8 @@
       return;
     }
 
-    const detail = el('awDetail');
-    if (detail) detail.hidden = false;
-    const title = el('awNomTitle');
-    if (title) title.textContent = state.revealed ? 'Resultados' : 'Ficha de nominados';
-
     renderStage();
     renderDock();
-    renderList();
     setMsg('', '');
     if (state.revealed) launchRevealFireworks();
     root.setAttribute('aria-busy', 'false');

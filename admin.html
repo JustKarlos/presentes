@@ -246,11 +246,21 @@ button.ghost{background:transparent;color:var(--tan);border-color:var(--rim)}but
         <input id="awNomId" type="hidden">
         <div id="awNomPerson">
           <label>Usuario (username de Kick)<input id="awNomUser" maxlength="60" placeholder="ej: juliococi"></label>
-          <p class="filos-hint">Se resuelve al guardar (debe existir en el sistema).</p>
+          <p class="filos-hint">Si existe en el sistema, se resuelve solo. Si no existe, usá los campos de abajo (link manual).</p>
+          <details style="margin-top:.35rem"><summary style="cursor:pointer;color:var(--tan)">Nominar por link (sin usuario en la DB)</summary>
+            <label>Nombre a mostrar<input id="awNomPersonLabel" maxlength="120" placeholder="Nombre del nominado"></label>
+            <label>Link del perfil (https)<input id="awNomPersonLink" maxlength="500" placeholder="https://kick.com/usuario"></label>
+            <label>Avatar (URL de imagen, opcional)<input id="awNomPersonAvatar" maxlength="500" placeholder="https://... (se carga como imagen)"></label>
+          </details>
         </div>
         <div id="awNomPair" hidden>
           <div class="row"><label>Usuario A<input id="awNomUserA" maxlength="60" placeholder="usuario_a"></label><label>Usuario B<input id="awNomUserB" maxlength="60" placeholder="usuario_b"></label></div>
-          <p class="filos-hint">Una sola nominación con dos personas (dupla / shipeo).</p>
+          <p class="filos-hint">Una sola nominación con dos personas (dupla / shipeo). Si no están en la DB, usá nombre/link manual.</p>
+          <details style="margin-top:.35rem"><summary style="cursor:pointer;color:var(--tan)">Dupla manual (sin usuarios en la DB)</summary>
+            <label>Nombre a mostrar<input id="awNomPairLabel" maxlength="160" placeholder="Ej: Fulano + Mengano"></label>
+            <label>Link (https, opcional)<input id="awNomPairLink" maxlength="500" placeholder="https://..."></label>
+            <label>Imagen/avatar (URL, opcional)<input id="awNomPairAvatar" maxlength="500" placeholder="https://..."></label>
+          </details>
         </div>
         <div id="awNomMedia" hidden>
           <label>Título<input id="awNomLabel" maxlength="120" placeholder="Título del clip / stream / tema"></label>
@@ -411,6 +421,15 @@ if (KEY) { $('key').value = KEY; enter(); }
     $('awNomImage').value = '';
     $('awNomSort').value = n?.sort ?? 100;
     $('awNomActive').checked = n ? n.active !== false : true;
+    // manual person/pair fields
+    const isPersonManual = n && !n.user_id && (n.label || n.link_url || n.image_url);
+    const isPairManual = n && !n.user_a_id && !n.user_b_id && (n.label || n.link_url || n.image_url);
+    $('awNomPersonLabel').value = isPersonManual ? (n?.label || '') : '';
+    $('awNomPersonLink').value = isPersonManual ? (n?.link_url || '') : '';
+    $('awNomPersonAvatar').value = isPersonManual ? (n?.image_url || '') : '';
+    $('awNomPairLabel').value = isPairManual ? (n?.label || '') : '';
+    $('awNomPairLink').value = isPairManual ? (n?.link_url || '') : '';
+    $('awNomPairAvatar').value = isPairManual ? (n?.image_url || '') : '';
   }
   function syncNomForm() {
     const k = $('awCatKind').value || 'person';
@@ -452,9 +471,13 @@ if (KEY) { $('key').value = KEY; enter(); }
 
   function nomineeLabel(n, cat) {
     if (!cat) return n.label || n.id;
-    if (cat.kind === 'pair') return `${nameOfUser(n.user_a_id)} + ${nameOfUser(n.user_b_id)}`;
+    if (cat.kind === 'pair') {
+      if (n.user_a_id || n.user_b_id) return `${nameOfUser(n.user_a_id)} + ${nameOfUser(n.user_b_id)}`;
+      return n.label || n.link_url || '(dupla)';
+    }
     if (cat.kind === 'media') return n.label || n.link_url || '(media)';
-    return nameOfUser(n.user_id);
+    if (n.user_id) return nameOfUser(n.user_id);
+    return n.label || n.link_url || '(nominado)';
   }
 
   function renderNominees() {
@@ -569,13 +592,34 @@ if (KEY) { $('key').value = KEY; enter(); }
     let nominee = { ...base };
     try {
       if (cat.kind === 'person') {
-        const u = await resolveUser($('awNomUser').value);
-        nominee.user_id = u.id;
+        const username = $('awNomUser').value.trim();
+        if (username) {
+          const u = await resolveUser(username);
+          nominee.user_id = u.id;
+        } else {
+          nominee.label = $('awNomPersonLabel').value.trim();
+          nominee.link_url = $('awNomPersonLink').value.trim();
+          nominee.image_url = $('awNomPersonAvatar').value.trim();
+          if (!nominee.label) return msg('Poné un nombre para el nominado (o un username).', true);
+          if (nominee.link_url && !/^https:\/\//i.test(nominee.link_url)) return msg('El link tiene que empezar con https://', true);
+          if (nominee.image_url && !/^https:\/\//i.test(nominee.image_url)) return msg('La URL del avatar tiene que empezar con https://', true);
+        }
       } else if (cat.kind === 'pair') {
-        const a = await resolveUser($('awNomUserA').value);
-        const b = await resolveUser($('awNomUserB').value);
-        if (a.id === b.id) return msg('Los dos usuarios de la dupla tienen que ser distintos.', true);
-        nominee.user_a_id = a.id; nominee.user_b_id = b.id;
+        const ua = $('awNomUserA').value.trim();
+        const ub = $('awNomUserB').value.trim();
+        if (ua || ub) {
+          const a = await resolveUser(ua);
+          const b = await resolveUser(ub);
+          if (a.id === b.id) return msg('Los dos usuarios de la dupla tienen que ser distintos.', true);
+          nominee.user_a_id = a.id; nominee.user_b_id = b.id;
+        } else {
+          nominee.label = $('awNomPairLabel').value.trim();
+          nominee.link_url = $('awNomPairLink').value.trim();
+          nominee.image_url = $('awNomPairAvatar').value.trim();
+          if (!nominee.label) return msg('Poné un nombre para la dupla (o dos usernames).', true);
+          if (nominee.link_url && !/^https:\/\//i.test(nominee.link_url)) return msg('El link tiene que empezar con https://', true);
+          if (nominee.image_url && !/^https:\/\//i.test(nominee.image_url)) return msg('La URL de imagen tiene que empezar con https://', true);
+        }
       } else {
         nominee.label = $('awNomLabel').value.trim();
         nominee.link_url = $('awNomLink').value.trim();
