@@ -94,7 +94,9 @@
 .aw-stage{
   position:relative;height:clamp(330px,40vw,480px);margin:0 .2rem;
   border:1px solid rgba(255,255,255,.08);border-radius:10px;overflow:hidden;
-  background:radial-gradient(circle at 50% 45%, #1c202b 0%, #0a0c10 90%);
+  background:
+    linear-gradient(180deg, rgba(10,12,16,.45), rgba(10,12,16,.78)),
+    url("/assets/bg.jpg") center 45% / cover no-repeat;
   box-shadow:inset 0 0 90px rgba(0,0,0,.55);
 }
 .aw-stage canvas{position:absolute;inset:0;display:block;width:100%;height:100%;z-index:1}
@@ -106,8 +108,8 @@
 .aw-plaque{
   position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:.38rem;
   width:min(132px,36vw);min-width:96px;padding:8px 10px;
-  border:1px solid rgba(255,255,255,.14);border-radius:10px;color:#fff;
-  background:rgba(15,18,25,.9);
+  border:1px solid rgba(255,255,255,.1);border-radius:10px;color:#fff;
+  background:#1d212a;
   backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
   box-shadow:0 10px 24px rgba(0,0,0,.42),0 1px 0 rgba(255,255,255,.06) inset;
   font-family:var(--body);text-align:center;
@@ -136,11 +138,10 @@
   font-family:"Barlow Condensed","Segoe UI",system-ui,sans-serif;font-weight:800;font-size:14px;line-height:1.15;color:#ffffff;
   letter-spacing:.3px;
   max-width:100%;overflow-wrap:break-word;word-break:break-word;
-  padding:3px 10px;border-radius:6px;background:#090b0f;
 }
 .aw-plq-name .aw-name-plain{display:none}
-.aw-plq-name .aw-name-fx{display:inline}
-/* Pintura original intacta; la legibilidad la da la píldora oscura. */
+.aw-plq-name .aw-name-fx{display:inline;filter:drop-shadow(0 2px 3px rgba(0,0,0,.95));}
+/* Pintura original intacta; sombra negra sutil solo en el contenedor. */
 .aw-plq-name .ne{
   max-width:100%;vertical-align:baseline;
   white-space:normal !important;overflow:visible !important;text-overflow:clip !important;
