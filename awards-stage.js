@@ -132,6 +132,7 @@
       const badge = el.querySelector('.aw-plq-voted');
       if (badge) badge.hidden = !voted;
     }
+    updatePlaquePositions();
   }
 
   /* ---------- API ---------- */
@@ -249,10 +250,10 @@
     camera.position.set(0, 2.15, 6);
     camera.lookAt(0, 0.95, 0);
 
-    ambient = new THREE.AmbientLight(0xffffff, 0.95);
+    ambient = new THREE.AmbientLight(0xffffff, 0.72);
     scene.add(ambient);
 
-    sunLight = new THREE.DirectionalLight(0xfff2d6, 2.15);
+    sunLight = new THREE.DirectionalLight(0xfff2d6, 1.75);
     sunLight.position.set(3.2, 6.5, 7);
     if (!reduced) {
       sunLight.castShadow = true;
@@ -440,8 +441,8 @@
     if (n <= 3) {
       const pod = [
         { x: 0, y: BASE, z: 0.05, rotY: 0, support: false },
-        { x: -1.9, y: BASE, z: 0.2, rotY: -0.14 },
-        { x: 1.9, y: BASE, z: 0.2, rotY: 0.14 },
+        { x: -2.15, y: BASE, z: 0.2, rotY: -0.14 },
+        { x: 2.15, y: BASE, z: 0.2, rotY: 0.14 },
       ];
       for (let i = 0; i < n; i++) out.push(pod[i]);
       return out;
@@ -449,7 +450,7 @@
 
     const twoRows = n > 6;
     if (!twoRows) {
-      const spread = n <= 4 ? 2.05 : n <= 6 ? 2.55 : 3.15;
+      const spread = n <= 4 ? 2.25 : n <= 6 ? 2.8 : 3.35;
       for (let i = 0; i < n; i++) {
         const t = (i / (n - 1)) * 2 - 1;
         out.push({
@@ -466,7 +467,7 @@
     const counts = [front, n - front];
     counts.forEach((count, r) => {
       const z = r === 0 ? 0.55 : -1.15;
-      const spread = count <= 2 ? 0.95 : count === 3 ? 1.85 : 2.65;
+      const spread = count <= 2 ? 1.05 : count === 3 ? 2.05 : 2.85;
       for (let i = 0; i < count; i++) {
         const t = count === 1 ? 0 : (i / (count - 1)) * 2 - 1;
         out.push({
@@ -667,11 +668,21 @@
     if (!win && API.selectedId) target = crates.get(String(API.selectedId)) || null;
 
     if (target) {
-      focusLight.position.set(target.mesh.position.x, target.mesh.position.y + 2.2, target.mesh.position.z + 1.2);
-      const pulse = (!staticMode && !reduced && now) ? (Math.sin(now / 520) * 0.18) : 0;
-      focusLight.intensity = 2.6 + pulse;
-      ambient.intensity = 0.72;
-      sunLight.intensity = 1.45;
+      // El foco sigue suavemente a la caja seleccionada.
+      const tx = target.mesh.position.x;
+      const ty = target.mesh.position.y + 2.1;
+      const tz = target.mesh.position.z + 1.4;
+      if (staticMode || reduced) {
+        focusLight.position.set(tx, ty, tz);
+      } else {
+        focusLight.position.x += (tx - focusLight.position.x) * 0.08;
+        focusLight.position.y += (ty - focusLight.position.y) * 0.08;
+        focusLight.position.z += (tz - focusLight.position.z) * 0.08;
+      }
+      const pulse = (!staticMode && !reduced && now) ? (Math.sin(now / 520) * 0.16) : 0;
+      focusLight.intensity = 2.8 + pulse;
+      ambient.intensity = 0.55;
+      sunLight.intensity = 1.15;
     } else {
       focusLight.intensity = 0;
       ambient.intensity = 0.95;
@@ -704,23 +715,25 @@
       const el = plaques.get(c.item.id);
       if (!el) continue;
       const isWinner = !!(c.item.result && c.item.result.winner);
+      const selected = !hasWinner && API.selectedId === c.item.id;
       const ghost = !!c.base.ghost;
       // Un poco más arriba de la tapa para no pisar la madera.
       const topOffset = 0.52 * (c.mesh.scale ? c.mesh.scale.y : 1) + 0.28;
       v.set(c.mesh.position.x, c.mesh.position.y + topOffset, c.mesh.position.z).project(camera);
       let x = (v.x * 0.5 + 0.5) * w;
       let y = (-v.y * 0.5 + 0.5) * h;
-      const halfW = (el._w || 120) / 2;
-      const plaqueH = el._h || 60;
+      const halfW = ((el._w || 120) * (selected ? 1 : 0.88)) / 2;
+      const plaqueH = (el._h || 60) * (selected ? 1 : 0.88);
       x = Math.max(halfW + 6, Math.min(w - halfW - 6, x));
       if (y - plaqueH < 8) y = plaqueH + 8;          // nunca recorta la placa ganadora
       if (y > h + 40) y = h + 40;
       const onScreen = v.z < 1 && y > -6 && y < h + 70;
       const hideForWinnerFocus = hasWinner && !isWinner; // revelar: foco solo en ganador
       const fade = ghost ? 0.18 : 1;
-      el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
+      const sc = selected ? 1 : 0.88;
+      el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%) scale(${sc})`;
       el.style.opacity = (!hideForWinnerFocus && onScreen && c.introT > 0.06) ? String(fade) : '0';
-      el.style.zIndex = String(100 + Math.round(c.mesh.position.z * 10));
+      el.style.zIndex = selected ? '500' : String(100 + Math.round(c.mesh.position.z * 10));
       el.style.pointerEvents = hideForWinnerFocus ? 'none' : '';
     }
   }

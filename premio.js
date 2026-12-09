@@ -113,9 +113,10 @@
     const manual = !u;
     const label = manual ? (String(n.label || '').trim() || 'Nominado') : displayName(u, n.label);
     const link = Awards.safeUrl(n.link_url);
+    // Sin marco (ahorra espacio); la pintura del nombre sí se muestra.
     const avatarHtml = manual
       ? `<span class="aw-plq-ava-in">${avatarFromUrl(n.image_url, label, 64)}</span>`
-      : `<span class="aw-plq-ava-in">${safeAvatar(u, 64)}</span>`;
+      : `<span class="aw-plq-ava-in">${avatar(u, 64)}</span>`;
     let sub = 'Nominado';
     if (u && u.username) sub = `@${u.username}`;
     else if (link) sub = hostLabel(link) || 'Perfil';
@@ -170,7 +171,8 @@
       name: label,
       nameHtml: nameMarkup,
       sub: handle || 'Dupla',
-      avatarHtml: `<span class="aw-pair">${safeAvatar(a, 60)}${safeAvatar(b, 60)}</span>`,
+      // Sin marcos (ahorran espacio); se mantiene la pintura de nombres.
+      avatarHtml: `<span class="aw-pair">${a ? avatar(a, 60) : safeAvatar(a, 60)}${b ? avatar(b, 60) : safeAvatar(b, 60)}</span>`,
       pair: true,
       link: '',
       sort: Number(n.sort) || 0,

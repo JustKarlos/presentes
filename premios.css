@@ -120,9 +120,9 @@
   .aw-plaque:not(:disabled):hover{transform:translateY(-2px);border-color:rgba(212,175,55,.55);box-shadow:0 14px 30px rgba(0,0,0,.5),0 0 0 1px rgba(212,175,55,.25)}
 }
 .aw-plaque.is-selected{
-  border-color:#d4af37;
-  box-shadow:0 0 0 1px rgba(212,175,55,.55),0 0 24px rgba(212,175,55,.18),0 16px 34px rgba(0,0,0,.55);
-  background:rgba(18,22,30,.94);
+  border-color:#f5c518;
+  box-shadow:0 0 0 1px rgba(245,197,24,.7),0 0 18px rgba(245,197,24,.35),0 18px 36px rgba(0,0,0,.6);
+  background:rgba(15,18,24,.96);
 }
 .aw-plaque.is-winner{
   border-color:#d4af37;
@@ -136,16 +136,15 @@
   font-family:"Barlow Condensed","Segoe UI",system-ui,sans-serif;font-weight:600;font-size:.95rem;line-height:1.15;color:#ffffff;
   max-width:100%;overflow-wrap:break-word;word-break:break-word;text-shadow:0 2px 6px rgba(0,0,0,.85);
 }
-.aw-plq-name .aw-name-plain{display:inline}
-.aw-plq-name .aw-name-fx{display:none}
-/* mantener nombre blanco puro también en seleccionada (mejor contraste sobre fondo oscuro) */
+.aw-plq-name .aw-name-plain{display:none}
+.aw-plq-name .aw-name-fx{display:inline}
+/* Mostrar pintura del nombre (sin marcos). Sombra para legibilidad sobre fondo oscuro. */
 .aw-plq-name .ne{
   max-width:100%;vertical-align:baseline;
   white-space:normal !important;overflow:visible !important;text-overflow:clip !important;
-  display:inline !important;background:none !important;background-color:transparent !important;
+  display:inline !important;
   box-shadow:none !important;border:0 !important;padding:0 !important;margin:0 !important;
-  color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;
-  text-shadow:0 2px 6px rgba(0,0,0,.85) !important;filter:none !important;
+  text-shadow:0 2px 8px rgba(0,0,0,.9), 0 0 1px rgba(0,0,0,.9) !important;
 }
 .aw-plq-sub{font-size:.68rem;font-weight:600;color:#c9ced8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;letter-spacing:.02em}
 .aw-plq-res{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.35rem;margin-top:.1rem;width:100%}
@@ -440,8 +439,8 @@
 .aw-dock-spot .aw-dock-copy{min-width:0}
 .aw-dock-spot .aw-dock-name{display:block;font-size:clamp(1.5rem,3.4vw,2rem);line-height:1.05;margin:.1rem 0 .15rem}
 .aw-dock-spot .aw-dock-name{color:#fff}
-.aw-dock-spot .aw-dock-name .aw-name-plain{display:inline}
-.aw-dock-spot .aw-dock-name .aw-name-fx{display:none}
+.aw-dock-spot .aw-dock-name .aw-name-plain{display:none}
+.aw-dock-spot .aw-dock-name .aw-name-fx{display:inline}
 .aw-dock-spot .aw-dock-name .ne{
   white-space:normal !important;overflow:visible !important;text-overflow:clip !important;
   display:inline !important;max-width:100%;
