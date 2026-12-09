@@ -162,7 +162,6 @@ const CMD=[
  ['!video',[['VIDEO_ROLES','roles','Quién puede pedir videos'],['MAX_QUEUE','int','Máximo de elementos en cada cola',1,50,'Aplica a !video y !sr.'],['MAX_PER_USER','int','Pedidos por persona en la cola',1,20,'Los moderadores no tienen límite.']]],
  ['!sr',[['SR_ROLES','roles','Quién puede pedir canciones']]],
  ['!timer y !presente',[['TIMER_PRESENTE_SEC','int','Segundos que suma cada !presente al temporizador',0,3600,'0 = no suma nada.'],['MOD_USERS','list','Moderadores extra (para !timer y !skip)','','','Usuarios separados por coma. Útil si Kick no envía la insignia.']]],
- ['Respuestas del bot',[['CHAT_REPLIES','bool','El bot escribe en el chat'],['REPLY_ON_COOLDOWN','bool','Avisar cuánto falta si repiten !presente antes de tiempo'],['ANNOUNCE_XP','bool','Anunciar subidas de nivel y XP'],['IGNORED_USERS','list','Cuentas a ignorar (bots)','','','Usuarios separados por coma.']]],
 ];
 const FNU=(window.OVERLAY_CONFIG||{}).SUPABASE_URL+'/functions/v1/kick-webhook/overlay/settings';
 let cmdVals={};
