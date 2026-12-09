@@ -99,7 +99,7 @@ button.ghost{background:transparent;color:var(--tan);border-color:var(--rim)}but
   <p style="margin-top:.7rem;font-size:.8rem;color:var(--tan)">¿No conecta? Abrí <a id="tl" target="_blank" rel="noopener" style="color:var(--gold)">este enlace</a>: si todo está bien verás <code>{"ok":false,"reason":"unauthorized"}</code>.</p>
 </section>
 <section id="app" hidden>
-  <nav class="tabsA" role="tablist" aria-label="Secciones"><button type="button" role="tab" class="on" data-tab="objs" aria-selected="true">Objetos</button><button type="button" role="tab" data-tab="paints" aria-selected="false">Pinturas</button><button type="button" role="tab" data-tab="ranks" aria-selected="false">Rangos</button><button type="button" role="tab" data-tab="sets" aria-selected="false">Sets</button><button type="button" role="tab" data-tab="premios" aria-selected="false">Premios</button><button type="button" role="tab" data-tab="filosofos" aria-selected="false">Filosofos</button></nav>
+  <nav class="tabsA" role="tablist" aria-label="Secciones"><button type="button" role="tab" class="on" data-tab="objs" aria-selected="true">Objetos</button><button type="button" role="tab" data-tab="paints" aria-selected="false">Pinturas</button><button type="button" role="tab" data-tab="ranks" aria-selected="false">Rangos</button><button type="button" role="tab" data-tab="sets" aria-selected="false">Sets</button><button type="button" role="tab" data-tab="premios" aria-selected="false">Premios</button><button type="button" role="tab" data-tab="filosofos" aria-selected="false">Filosofos</button><button type="button" role="tab" data-tab="bot" aria-selected="false">Bot</button></nav>
   <div id="tabObjs">
   <div class="drop" id="bulk">Arrastrá varias imágenes acá para crear borradores rápido (cuadradas = marcos, el resto = fondos). Quedan desactivadas para que las revises.</div>
   <div class="cols">
@@ -287,6 +287,21 @@ button.ghost{background:transparent;color:var(--tan);border-color:var(--rim)}but
     <section><h2>Archivo de Filosofos</h2><div id="filosSaved" class="filos-box"></div></section>
   </div>
 </div>
+<div id="tabBot" hidden>
+  <section class="panel" style="max-width:640px">
+    <h2>Mensajes del bot</h2>
+    <p style="color:var(--tan);font-size:.9rem;margin:.2rem 0 .8rem">Elegí qué puede escribir el bot en el chat de Kick. El interruptor general apaga todo, incluidos cumpleaños y eventos.</p>
+    <div id="botToggles"></div>
+    <label style="display:block;margin-top:1rem">Cuentas a ignorar (bots)
+      <textarea id="botIgnored" rows="2" placeholder="botrix, kicklet"></textarea>
+    </label>
+    <div class="acts">
+      <button type="button" id="botSave">Guardar</button>
+      <button type="button" class="ghost" id="botReset">Restaurar valores por defecto</button>
+    </div>
+    <p id="botMsg" style="color:var(--leaf);font-size:.9rem;margin:.5rem 0 0"></p>
+  </section>
+</div>
 </section><div id="toast"></div>
 <script>
 const $ = (id) => document.getElementById(id), FN = CFG.SUPABASE_URL + '/functions/v1/admin-cosmetics';
@@ -309,6 +324,48 @@ async function enter() {
   localStorage.setItem('adminKey', KEY); $('login').hidden = true; $('app').hidden = false; load();
 }
 async function load() { const r = await api('/list'); if (!r.ok) return toast(r.reason); ITEMS = r.items; renderList(); if (window.rkLoad) { try { await window.rkLoad(); window.__ranks = window.rkItems ? window.rkItems() : window.__ranks; } catch (e) {} } if (window.filosLoad) { try { await window.filosLoad(); } catch (e) { console.error('filosofos', e); } } }
+/* ---------- pestaña Bot: mensajes del bot en el chat ---------- */
+const BOT_TOGGLES = [
+  ['CHAT_REPLIES', 'El bot escribe en el chat', 'Interruptor general: si está apagado, no manda ningún mensaje.'],
+  ['ANNOUNCE_PRESENTE', 'Confirmar «presente registrado»', ''],
+  ['REPLY_ON_COOLDOWN', 'Avisar cuánto falta si repiten !presente', ''],
+  ['ANNOUNCE_LEVEL', 'Anunciar subidas de nivel', ''],
+  ['ANNOUNCE_QUEST', 'Anunciar misiones completadas', ''],
+  ['ANNOUNCE_GIFT', 'Anunciar regalos de la tienda', 'El regalo se entrega igual; solo se omite el mensaje.'],
+  ['REPLY_COMMANDS', 'Responder a comandos', '!video, !sr, !timer, !skip, !filosofo'],
+  ['ANNOUNCE_MIDNIGHT', 'Cumpleaños y eventos del calendario', ''],
+];
+let botReady = false;
+async function botLoad() {
+  botReady = false;
+  $('botMsg').textContent = 'Cargando…';
+  const r = await api('/bot/settings');
+  if (!r.ok) { $('botMsg').textContent = ''; toast(r.reason || 'No se pudo cargar'); return false; }
+  $('botToggles').innerHTML = BOT_TOGGLES.map(([k, label, help]) =>
+    `<label class="chk" style="display:flex;gap:.5rem;align-items:center;margin:.5rem 0"><input type="checkbox" data-bot="${k}" ${r.settings[k]?.value === 'true' ? 'checked' : ''}>${esc(label)}</label>${help ? `<small style="display:block;color:var(--tan);margin:-.3rem 0 .3rem 1.7rem">${esc(help)}</small>` : ''}`).join('');
+  $('botIgnored').value = r.settings.IGNORED_USERS?.value || '';
+  botReady = true;
+  $('botMsg').textContent = '';
+  return true;
+}
+async function botSave(reset = false) {
+  if (!botReady) return toast('Esperá a que carguen los ajustes del bot');
+  const values = {};
+  if (reset) {
+    for (const [k] of BOT_TOGGLES) values[k] = null;
+    values.IGNORED_USERS = null;
+    values.ANNOUNCE_XP = null;   // borra la herencia legacy: los defaults vuelven a true
+  } else {
+    $('botToggles').querySelectorAll('[data-bot]').forEach((el) => { values[el.dataset.bot] = String(el.checked); });
+    values.IGNORED_USERS = $('botIgnored').value;
+  }
+  const r = await api('/bot/settings', { json: { values } });
+  if (!r.ok) return toast(r.reason || 'No se pudo guardar');
+  const ok = await botLoad();
+  if (ok) $('botMsg').textContent = reset ? 'Valores por defecto restaurados.' : 'Guardado. Se aplica en unos segundos.';
+}
+$('botSave').onclick = () => botSave(false);
+$('botReset').onclick = () => { if (confirm('¿Volver todos los mensajes del bot a sus valores por defecto?')) botSave(true); };
 function renderList() {
   const t = $('fType').value, q = $('fQ').value.toLowerCase();
   $('list').innerHTML = ITEMS.filter(c => (!t || c.type === t) && (c.name + ' ' + (c.css_class || '')).toLowerCase().includes(q)).map(c => `
@@ -850,12 +907,13 @@ $('pList').addEventListener('click', (e) => { const b = e.target.closest('[data-
 /* ---- pestañas y miniaturas con pintura en «Objetos» ---- */
 document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('[data-tab]').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
-  ['tabObjs','tabPaints','tabRanks','tabSets','tabPremios','tabFilosofos'].forEach(id => { $(id).hidden = id !== 'tab' + b.dataset.tab.charAt(0).toUpperCase() + b.dataset.tab.slice(1); });
+  ['tabObjs','tabPaints','tabRanks','tabSets','tabPremios','tabFilosofos','tabBot'].forEach(id => { $(id).hidden = id !== 'tab' + b.dataset.tab.charAt(0).toUpperCase() + b.dataset.tab.slice(1); });
   if (b.dataset.tab === 'premios' && window.awLoad) window.awLoad();
   if (b.dataset.tab === 'ranks' && window.rkLoad) rkLoad();
   if (b.dataset.tab === 'sets') renderSets();
   if (b.dataset.tab === 'paints') { pList(); pPreview(); }
   if (b.dataset.tab === 'filosofos' && window.filosLoad) window.filosLoad();
+  if (b.dataset.tab === 'bot') botLoad();
 }));
 const _rl = renderList;
 renderList = function () {
