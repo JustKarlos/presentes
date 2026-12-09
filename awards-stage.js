@@ -52,6 +52,7 @@
   let visible = true;
   let particles = null;
   let floor = null;
+  let beam = null;
 
   const clamp01 = t => Math.max(0, Math.min(1, t));
   const easeOut = t => 1 - Math.pow(1 - t, 3);
@@ -273,30 +274,54 @@
 
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(40, 40),
-      new THREE.ShadowMaterial({ opacity: 0.45 })
+      new THREE.ShadowMaterial({ opacity: 0.42 })
     );
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = 0;
     ground.receiveShadow = true;
     scene.add(ground);
 
-    // Piso oscuro semirreflectante (sin Reflector extra): da escenario "premios".
+    // Pedestal/altar de piedra oscura (estilo sala de premiación).
     floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(30, 18),
-      new THREE.MeshStandardMaterial({ color: 0x0b100d, roughness: 0.18, metalness: 0.25, transparent: true, opacity: 0.92 })
+      new THREE.CylinderGeometry(5.2, 5.6, 0.28, 64),
+      new THREE.MeshStandardMaterial({ color: 0x1a1d24, roughness: 0.82, metalness: 0.18 })
     );
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.y = -0.01;
+    floor.position.y = -0.14;
     floor.receiveShadow = true;
     scene.add(floor);
 
+    const rim = new THREE.Mesh(
+      new THREE.TorusGeometry(5.25, 0.08, 16, 80),
+      new THREE.MeshStandardMaterial({ color: 0xb8923a, roughness: 0.35, metalness: 0.7, emissive: 0x3a2a10, emissiveIntensity: 0.25 })
+    );
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = 0.01;
+    scene.add(rim);
+
+    const disc = new THREE.Mesh(
+      new THREE.CircleGeometry(5.1, 64),
+      new THREE.MeshStandardMaterial({ color: 0x171a20, roughness: 0.9, metalness: 0.12 })
+    );
+    disc.rotation.x = -Math.PI / 2;
+    disc.position.y = 0.005;
+    disc.receiveShadow = true;
+    scene.add(disc);
+
     const glow = new THREE.Mesh(
-      new THREE.CircleGeometry(3.4, 48),
-      new THREE.MeshBasicMaterial({ color: 0xffc21a, transparent: true, opacity: 0.08 })
+      new THREE.CircleGeometry(2.6, 48),
+      new THREE.MeshBasicMaterial({ color: 0xffd36a, transparent: true, opacity: 0.07 })
     );
     glow.rotation.x = -Math.PI / 2;
-    glow.position.set(0, 0.01, 0.2);
+    glow.position.set(0, 0.02, 0.1);
     scene.add(glow);
+
+    // Haz de luz suave hacia el centro.
+    beam = new THREE.Mesh(
+      new THREE.ConeGeometry(2.4, 5.2, 48, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xd8e6ff, transparent: true, opacity: 0.045, depthWrite: false, side: THREE.DoubleSide })
+    );
+    beam.position.set(0, 2.5, 0.2);
+    scene.add(beam);
 
     crateGeo = new THREE.BoxGeometry(1, 1, 1);
 
@@ -679,6 +704,11 @@
         focusLight.position.y += (ty - focusLight.position.y) * 0.08;
         focusLight.position.z += (tz - focusLight.position.z) * 0.08;
       }
+      if (beam) {
+        const bx = target.mesh.position.x * 0.35;
+        if (staticMode || reduced) beam.position.x = bx;
+        else beam.position.x += (bx - beam.position.x) * 0.06;
+      }
       const pulse = (!staticMode && !reduced && now) ? (Math.sin(now / 520) * 0.16) : 0;
       focusLight.intensity = 2.8 + pulse;
       ambient.intensity = 0.55;
@@ -687,6 +717,10 @@
       focusLight.intensity = 0;
       ambient.intensity = 0.95;
       sunLight.intensity = 2.15;
+      if (beam) {
+        if (staticMode || reduced) beam.position.x = 0;
+        else beam.position.x += (0 - beam.position.x) * 0.05;
+      }
     }
   }
 
