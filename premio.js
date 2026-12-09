@@ -501,12 +501,12 @@
           ${actionsHtml ? `<div class="aw-dock-actions">${actionsHtml}</div>` : ''}
         </div>`;
       }
-      const ava = (item.avatarHtml || '').replace(/width:\d+px;height:\d+px;/g, 'width:64px;height:64px;').replace(/font-size:\d+px!important/g, 'font-size:24px!important');
+      const ava = (item.avatarHtml || '').replace(/width:\d+px;height:\d+px;/g, 'width:48px;height:48px;').replace(/font-size:\d+px!important/g, 'font-size:18px!important');
       return `<div class="aw-dock-in aw-dock-spot">
         <span class="aw-dock-ava${item.pair ? ' is-pair' : ''}">${ava}</span>
         <div class="aw-dock-copy">
           <span class="aw-dock-kicker">${esc(kicker)}</span>
-          <span class="aw-dock-name">${item.nameHtml || esc(item.name || item.label || 'Nominado')}</span>
+          <span class="aw-dock-name"><span class="aw-name-plain">${esc(item.name || item.label || 'Nominado')}</span><span class="aw-name-fx">${item.nameHtml || esc(item.name || item.label || 'Nominado')}</span></span>
           <span class="aw-dock-line">${extraHtml || ''}</span>
         </div>
         ${actionsHtml ? `<div class="aw-dock-actions">${actionsHtml}</div>` : ''}

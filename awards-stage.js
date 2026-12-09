@@ -272,7 +272,7 @@
 
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(40, 40),
-      new THREE.ShadowMaterial({ opacity: 0.34 })
+      new THREE.ShadowMaterial({ opacity: 0.45 })
     );
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = 0;
@@ -324,21 +324,7 @@
     focusLight.position.set(0, 3.2, 2.2);
     scene.add(focusLight);
 
-    // Partículas doradas flotando (atmósfera). Se desactivan en reduce-motion.
-    if (!reduced) {
-      const count = 70;
-      const pos = new Float32Array(count * 3);
-      for (let i = 0; i < count; i++) {
-        pos[i*3] = (Math.random() - 0.5) * 10;
-        pos[i*3+1] = 0.4 + Math.random() * 3.6;
-        pos[i*3+2] = -2.5 + Math.random() * 5.5;
-      }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      const m = new THREE.PointsMaterial({ color: 0xffd36a, size: 0.045, transparent: true, opacity: 0.55, depthWrite: false });
-      particles = new THREE.Points(g, m);
-      scene.add(particles);
-    }
+    // Sin partículas (ruido visual). La profundidad la da el suelo/sombra.
 
     raycaster = new THREE.Raycaster();
     pointer = new THREE.Vector2();
@@ -504,11 +490,11 @@
     const w = stage.clientWidth || 1;
     const h = stage.clientHeight || 1;
     const mobile = w < 720;
-    const fov = mobile ? 52 : 44;
+    const fov = mobile ? 50 : 42;
     const aspect = w / h;
-    const pitch = mobile ? 0.40 : 0.31;                 // radianes de picado
-    const limitX = mobile ? 0.88 : 0.92;
-    const limitY = 0.86;
+    const pitch = mobile ? 0.36 : 0.28;                 // radianes de picado
+    const limitX = mobile ? 0.86 : 0.9;
+    const limitY = 0.84;
     const topOf = p => p.y + 0.5 + (p.hero ? 0.34 : 0);                       // tapa de la caja/pila (ganador más alto)
     const plaquePx = Math.max(62, ...[...plaques.values()].map(el => el._h || 62));
 
@@ -559,7 +545,7 @@
     const used = focus.length ? focus : layout;
     const topAll = (z) => Math.max(...used.map(p => topOf(p) + (p.hero ? 0.34 : 0) + reserveFor(p, z)));
     let best = 12;
-    for (let z = 2.2; z <= 12.0001; z += 0.02) {
+    for (let z = 2.6; z <= 14.0001; z += 0.02) {
       const s = span(z, topAll(z) / 2);
       best = z;
       if (s.minX > -limitX && s.maxX < limitX && s.minY > -limitY && s.maxY < limitY) break;
@@ -575,6 +561,8 @@
       if (Math.abs(off) < 0.012) break;
       midY += off * tanHalf * best;
     }
+    // un poco más de aire abajo para que la caja seleccionada no se corte
+    midY += 0.08;
     place(best, midY);
   }
 
@@ -593,13 +581,14 @@
       const ghost = !!c.base.ghost;
       const focusSel = focusId && c.item.id === focusId;
       const focusDim = focusId && c.item.id !== focusId;
-      const z = c.base.z + (focusSel ? 0.85 : (focusDim ? -0.28 : 0));
-      const y = c.base.y + (focusSel ? 0.18 : (focusDim ? -0.05 : 0)) + (selected ? 0.08 : 0);
+      // Foco sutil: avanza poco y no tapa a los de atrás.
+      const z = c.base.z + (focusSel ? 0.32 : (focusDim ? -0.18 : 0));
+      const y = c.base.y + (focusSel ? 0.06 : (focusDim ? -0.03 : 0)) + (selected ? 0.04 : 0);
       c.mesh.position.set(c.base.x, y, z);
       c.mesh.rotation.set(0, c.base.rotY, 0);
       const baseS = isWinner ? 1.28 : (ghost ? 0.78 : 1);
-      const focusS = focusSel ? 1.12 : (focusDim ? 0.94 : 1);
-      c.mesh.scale.setScalar(baseS * focusS * (selected && !isWinner ? 1.03 : 1));
+      const focusS = focusSel ? 1.06 : (focusDim ? 0.96 : 1);
+      c.mesh.scale.setScalar(baseS * focusS * (selected && !isWinner ? 1.02 : 1));
       if (c.support) {
         c.support.position.set(c.base.x, y - 1, z);
         c.support.rotation.set(0, c.base.rotY, 0);
@@ -642,8 +631,9 @@
         }
       }
 
-      const targetZ = c.base.z + (focusSel ? 0.85 : (focusDim ? -0.28 : 0));
-      const targetY = c.base.y + (focusSel ? 0.18 : (focusDim ? -0.05 : 0));
+      // Foco sutil: que avance poco (no tape a los de atrás) y quede aire abajo.
+      const targetZ = c.base.z + (focusSel ? 0.32 : (focusDim ? -0.18 : 0));
+      const targetY = c.base.y + (focusSel ? 0.06 : (focusDim ? -0.03 : 0));
       c._focusZ = (c._focusZ == null ? targetZ : c._focusZ + (targetZ - c._focusZ) * k);
       c._focusY = (c._focusY == null ? targetY : c._focusY + (targetY - c._focusY) * k);
 
@@ -658,23 +648,12 @@
       }
 
       const baseS = isWinner ? 1.28 : (ghost ? 0.78 : 1);
-      const focusS = focusSel ? 1.12 : (focusDim ? 0.94 : 1);
-      const targetS = baseS * focusS * (selected && !isWinner ? 1.03 : (hovered && !ghost ? 1.02 : 1));
+      const focusS = focusSel ? 1.06 : (focusDim ? 0.96 : 1);
+      const targetS = baseS * focusS * (selected && !isWinner ? 1.02 : (hovered && !ghost ? 1.02 : 1));
       c._focusS = (c._focusS == null ? targetS : c._focusS + (targetS - c._focusS) * k);
       c.mesh.scale.set(c._focusS, c._focusS * squash, c._focusS);
     }
 
-    // partículas doradas flotando
-    if (particles && particles.geometry && particles.geometry.attributes.position) {
-      const arr = particles.geometry.attributes.position.array;
-      for (let i = 0; i < arr.length; i += 3) {
-        arr[i + 1] += 0.0018;
-        arr[i] += Math.sin(now / 1400 + i) * 0.00035;
-        if (arr[i + 1] > 4.2) { arr[i + 1] = 0.35; arr[i] = (Math.random() - 0.5) * 10; }
-      }
-      particles.geometry.attributes.position.needsUpdate = true;
-      particles.material.opacity = 0.45 + Math.sin(now / 900) * 0.08;
-    }
 
     applyFocusLights(false, now);
     updateWinnerLight(now);
@@ -726,14 +705,15 @@
       if (!el) continue;
       const isWinner = !!(c.item.result && c.item.result.winner);
       const ghost = !!c.base.ghost;
-      const topOffset = 0.52 * (c.mesh.scale ? c.mesh.scale.y : 1) + 0.1;
+      // Un poco más arriba de la tapa para no pisar la madera.
+      const topOffset = 0.52 * (c.mesh.scale ? c.mesh.scale.y : 1) + 0.28;
       v.set(c.mesh.position.x, c.mesh.position.y + topOffset, c.mesh.position.z).project(camera);
       let x = (v.x * 0.5 + 0.5) * w;
       let y = (-v.y * 0.5 + 0.5) * h;
       const halfW = (el._w || 120) / 2;
       const plaqueH = el._h || 60;
-      x = Math.max(halfW + 4, Math.min(w - halfW - 4, x));
-      if (y - plaqueH < 6) y = plaqueH + 6;          // nunca recorta la placa ganadora
+      x = Math.max(halfW + 6, Math.min(w - halfW - 6, x));
+      if (y - plaqueH < 8) y = plaqueH + 8;          // nunca recorta la placa ganadora
       if (y > h + 40) y = h + 40;
       const onScreen = v.z < 1 && y > -6 && y < h + 70;
       const hideForWinnerFocus = hasWinner && !isWinner; // revelar: foco solo en ganador
