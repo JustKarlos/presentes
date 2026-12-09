@@ -308,6 +308,7 @@
       if (title) title.textContent = state.revealed ? 'Resultados de la categoría' : 'Los nominados';
       if (stageEl) stageEl.style.display = 'none';
       if (picks) { picks.hidden = true; picks.innerHTML = ''; }
+      syncStageNav();
       if (media) { media.hidden = false; renderMediaCards(media); }
       return;
     }
@@ -323,6 +324,27 @@
       stageEl.classList.add('no3d');
     }
     renderPicker();
+    syncStageNav();
+  }
+
+  function syncStageNav() {
+    const prev = el('awStagePrev');
+    const next = el('awStageNext');
+    const show = !isMediaCat() && state.items.length > 1 && !state.revealed && state.open;
+    [prev, next].forEach(btn => {
+      if (!btn) return;
+      btn.hidden = !show;
+      btn.disabled = !show;
+    });
+  }
+
+  function stepSelection(dir) {
+    if (isMediaCat() || state.revealed || !state.open || state.items.length < 2) return;
+    const ids = state.items.map(i => i.id);
+    let idx = ids.indexOf(state.selectedId);
+    if (idx === -1) idx = dir > 0 ? -1 : 0;
+    const next = (idx + dir + ids.length) % ids.length;
+    select(ids[next]);
   }
 
   function renderPicker() {
@@ -338,7 +360,6 @@
     const many = state.items.length > 4;
     picks.hidden = false;
     picks.classList.toggle('is-wheel', many);
-    const selectable = state.open && !state.revealed;
     picks.innerHTML = `
       <div class="aw-picker-head">
         <span class="aw-picker-title">${many ? 'Elegí tu nominado' : 'Nominados'}</span>
@@ -350,9 +371,10 @@
           const isVoted = state.votedId === item.id;
           const isWinner = state.revealed && item.result && item.result.winner;
           const cls = ['aw-pick', isSelected ? 'is-selected' : '', isVoted ? 'is-voted' : '', isWinner ? 'is-winner' : ''].filter(Boolean).join(' ');
+          // Nombre limpio para legibilidad; el efecto original se muestra en el spotlight del dock.
           return `<button type="button" role="option" aria-selected="${isSelected ? 'true' : 'false'}" class="${cls}" data-id="${esc(item.id)}">
             <span class="aw-pick-ava${item.pair ? ' is-pair' : ''}">${item.avatarHtml}</span>
-            <span class="aw-pick-name">${item.nameHtml || esc(item.label || 'Nominado')}</span>
+            <span class="aw-pick-name">${esc(item.label || 'Nominado')}</span>
             ${isVoted ? '<span class="aw-pick-badge">Tu voto</span>' : ''}
             ${isWinner ? '<span class="aw-pick-badge win">Ganador</span>' : ''}
           </button>`;
@@ -453,7 +475,7 @@
   }
 
   function stageSelect(event) {
-    const id = event && event.detail ? event.detail.id : null;
+    const id = event && event.detail ? event.detail.id : (typeof event === 'string' ? event : null);
     if (id) select(id);
   }
 
@@ -472,17 +494,35 @@
       return;
     }
 
+    const spotlight = (item, kicker, extraHtml, actionsHtml) => {
+      if (!item) {
+        return `<div class="aw-dock-in">
+          <div class="aw-dock-copy"><span class="aw-dock-kicker">${esc(kicker)}</span><span class="aw-dock-line">${extraHtml || ''}</span></div>
+          ${actionsHtml ? `<div class="aw-dock-actions">${actionsHtml}</div>` : ''}
+        </div>`;
+      }
+      const ava = (item.avatarHtml || '').replace(/width:\d+px;height:\d+px;/g, 'width:64px;height:64px;').replace(/font-size:\d+px!important/g, 'font-size:24px!important');
+      return `<div class="aw-dock-in aw-dock-spot">
+        <span class="aw-dock-ava${item.pair ? ' is-pair' : ''}">${ava}</span>
+        <div class="aw-dock-copy">
+          <span class="aw-dock-kicker">${esc(kicker)}</span>
+          <span class="aw-dock-name">${item.nameHtml || esc(item.name || item.label || 'Nominado')}</span>
+          <span class="aw-dock-line">${extraHtml || ''}</span>
+        </div>
+        ${actionsHtml ? `<div class="aw-dock-actions">${actionsHtml}</div>` : ''}
+      </div>`;
+    };
+
     if (state.revealed) {
       const winners = state.items.filter(i => i.result && i.result.winner);
-      const lead = winners.length === 1
-        ? `<b class="aw-dock-name">${esc(winners[0].name)}</b><span>${Awards.pctLabel(winners[0].pct)} de los votos</span>`
-        : winners.length > 1
-          ? `<b class="aw-dock-name">Empate</b><span>${winners.map(w => esc(w.name)).join(' · ')}</span>`
-          : '<b class="aw-dock-name">Sin votos</b><span>Esta categoría no recibió votos.</span>';
-      dock.innerHTML = `<div class="aw-dock-in">
-        <div class="aw-dock-copy"><span class="aw-dock-kicker">${winners.length > 1 ? 'Empate en el primer puesto' : 'Ganador de la categoría'}</span><span class="aw-dock-line">${lead}</span></div>
-        <p class="aw-dock-note">${esc(Awards.statusInfo(state.edition.status).catLead)}</p>
-      </div>`;
+      if (winners.length === 1) {
+        dock.innerHTML = spotlight(winners[0], 'Ganador de la categoría', `${esc(Awards.pctLabel(winners[0].pct))} de los votos · ${esc(Awards.statusInfo(state.edition.status).catLead)}`);
+      } else {
+        const lead = winners.length > 1
+          ? `Empate: ${winners.map(w => esc(w.name)).join(' · ')}`
+          : 'Esta categoría no recibió votos.';
+        dock.innerHTML = `<div class="aw-dock-in"><div class="aw-dock-copy"><span class="aw-dock-kicker">${winners.length > 1 ? 'Empate en el primer puesto' : 'Ganador de la categoría'}</span><span class="aw-dock-line">${lead}</span></div><p class="aw-dock-note">${esc(Awards.statusInfo(state.edition.status).catLead)}</p></div>`;
+      }
       return;
     }
 
@@ -494,21 +534,27 @@
       return;
     }
 
+    const picked = state.selectedId ? state.items.find(i => i.id === state.selectedId) : null;
+
     if (!(window.sess && window.sess.token)) {
       const next = location.pathname + location.search;
-      const picked = state.selectedId ? itemName(state.selectedId) : '';
-      dock.innerHTML = `<div class="aw-dock-in">
-        <div class="aw-dock-copy">
-          <span class="aw-dock-kicker">${picked ? 'Vas a votar por' : 'Votá a ciegas'}</span>
-          <span class="aw-dock-line">${picked ? `<b class="aw-dock-name">${esc(picked)}</b> · ` : ''}Iniciá sesión con Kick para ${picked ? 'confirmar tu voto' : 'elegir tu nominado'}.</span>
-        </div>
-        <a class="btn aw-login" href="${loginHref()}" data-login="${esc(next)}">Iniciar sesión con Kick</a>
-      </div>`;
+      const loginBtn = `<a class="btn aw-login" href="${loginHref()}" data-login="${esc(next)}">Iniciar sesión con Kick</a>`;
+      if (picked) {
+        dock.innerHTML = spotlight(picked, 'Vas a votar por', 'Iniciá sesión con Kick para confirmar tu voto.', loginBtn);
+      } else {
+        dock.innerHTML = `<div class="aw-dock-in">
+          <div class="aw-dock-copy">
+            <span class="aw-dock-kicker">Votá a ciegas</span>
+            <span class="aw-dock-line">Iniciá sesión con Kick para elegir tu nominado.</span>
+          </div>
+          ${loginBtn}
+        </div>`;
+      }
       return;
     }
 
-    if (!state.selectedId) {
-      const hint = isMediaCat() ? 'Elegí una tarjeta para seleccionar tu nominado.' : 'Tocá una caja para elegir tu nominado.';
+    if (!picked) {
+      const hint = isMediaCat() ? 'Elegí una tarjeta para seleccionar tu nominado.' : 'Tocá una caja o usá las flechas para elegir tu nominado.';
       dock.innerHTML = `<div class="aw-dock-in">
         <div class="aw-dock-copy"><span class="aw-dock-kicker">Tu elección</span><span class="aw-dock-line">${hint}</span></div>
       </div>`;
@@ -516,19 +562,10 @@
     }
 
     const isVoted = state.votedId === state.selectedId;
-    const name = esc(itemName(state.selectedId));
-    dock.innerHTML = `<div class="aw-dock-in">
-      <div class="aw-dock-copy">
-        <span class="aw-dock-kicker">${isVoted ? 'Tu voto actual' : 'Vas a votar por'}</span>
-        <b class="aw-dock-name">${name}</b>
-      </div>
-      <div class="aw-dock-actions">
-        ${isVoted
-          ? '<span class="aw-dock-done">✓ Voto guardado</span><span class="aw-dock-note">Elegí otra caja si querés cambiarlo.</span>'
-          : `<button type="button" class="btn aw-confirm">${state.votedId ? 'Cambiar mi voto' : 'Confirmar voto'}</button>`}
-        ${state.votedId && !isVoted ? '<span class="aw-dock-note">Tu voto anterior se reemplaza.</span>' : ''}
-      </div>
-    </div>`;
+    const actions = isVoted
+      ? '<span class="aw-dock-done">✓ Voto guardado</span><span class="aw-dock-note">Elegí otra caja si querés cambiarlo.</span>'
+      : `<button type="button" class="btn aw-confirm">${state.votedId ? 'Cambiar mi voto' : 'Confirmar voto'}</button>${state.votedId ? '<span class="aw-dock-note">Tu voto anterior se reemplaza.</span>' : ''}`;
+    dock.innerHTML = spotlight(picked, isVoted ? 'Tu voto actual' : 'Vas a votar por', picked.sub ? esc(picked.sub) : '', actions);
 
     const btn = dock.querySelector('.aw-confirm');
     if (btn) btn.addEventListener('click', confirmVote);
@@ -791,6 +828,30 @@
     root.setAttribute('aria-busy', 'false');
   }
 
-  if (stageEl) stageEl.addEventListener('aw:select', stageSelect);
+  function bind() {
+    if (stageEl) stageEl.addEventListener('aw:select', stageSelect);
+    const prev = el('awStagePrev');
+    const next = el('awStageNext');
+    if (prev) prev.addEventListener('click', () => stepSelection(-1));
+    if (next) next.addEventListener('click', () => stepSelection(1));
+    if (stageEl) {
+      stageEl.tabIndex = 0;
+      stageEl.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowLeft') { event.preventDefault(); stepSelection(-1); }
+        if (event.key === 'ArrowRight') { event.preventDefault(); stepSelection(1); }
+      });
+    }
+    window.addEventListener('resize', () => {
+      if (stageApi && typeof stageApi.resize === 'function') stageApi.resize();
+    });
+    document.addEventListener('click', (event) => {
+      const btn = event.target.closest('[data-login]');
+      if (!btn) return;
+      event.preventDefault();
+      goLogin(btn.dataset.login || (location.pathname + location.search));
+    });
+  }
+
+  bind();
   load();
 })();

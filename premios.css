@@ -114,80 +114,81 @@
 .aw-plaques{position:absolute;inset:0;z-index:2;pointer-events:none}
 .aw-stage-note{margin:0;padding:.5rem .7rem;color:var(--tan);font-size:.82rem;text-align:center}
 
-/* placas de pergamino sobre cada caja */
+/* placas verticales oscuras (estilo trofeo / Game Awards) */
 .aw-plaque{
-  position:absolute;left:0;top:0;display:flex;align-items:center;gap:.5rem;
-  max-width:min(260px,46vw);padding:.34rem .6rem .38rem;
-  border:2px solid #150a03;border-radius:8px;color:#2a1a08;
-  background:linear-gradient(#fdf4d8,#e6d4a2);
-  box-shadow:0 4px 0 rgba(21,10,3,.85),0 9px 18px rgba(0,0,0,.5);
-  font-family:var(--body);text-align:left;
+  position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:.45rem;
+  width:min(168px,40vw);padding:.72rem .72rem .62rem;
+  border:1px solid rgba(255,255,255,.14);border-radius:10px;color:#fff;
+  background:rgba(15,18,25,.88);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  box-shadow:0 10px 24px rgba(0,0,0,.42),0 1px 0 rgba(255,255,255,.06) inset;
+  font-family:var(--body);text-align:center;
   cursor:pointer;pointer-events:auto;will-change:transform,opacity;opacity:0;
-  transition:border-color var(--dur-fast) var(--ease-out),box-shadow var(--dur-fast) var(--ease-out),background var(--dur-fast) var(--ease-out)
+  transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease,background .18s ease;
 }
 .aw-plaque:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-.aw-plaque::after{
-  content:"";position:absolute;left:50%;bottom:-7px;width:11px;height:11px;
-  background:#e6d4a2;border-right:2px solid #150a03;border-bottom:2px solid #150a03;
-  transform:translateX(-50%) rotate(45deg);border-radius:0 0 2px 0
-}
 .aw-plaque:disabled{cursor:default}
-@media (hover:hover) and (pointer:fine){.aw-plaque:not(:disabled):hover{border-color:#8a5a14;background:linear-gradient(#fffae6,#eeddb0)}}
+@media (hover:hover) and (pointer:fine){
+  .aw-plaque:not(:disabled):hover{transform:translateY(-2px);border-color:rgba(212,175,55,.55);box-shadow:0 14px 30px rgba(0,0,0,.5),0 0 0 1px rgba(212,175,55,.25)}
+}
 .aw-plaque.is-selected{
-  border-color:#b3791a;
-  background:linear-gradient(#fffbe8,#f0dfb2);
-  box-shadow:0 0 0 3px rgba(255,194,26,.55),0 4px 0 rgba(21,10,3,.85),0 12px 22px rgba(0,0,0,.55)
+  border-color:#d4af37;
+  box-shadow:0 0 0 1px rgba(212,175,55,.55),0 0 24px rgba(212,175,55,.18),0 16px 34px rgba(0,0,0,.55);
+  background:rgba(18,22,30,.94);
 }
 .aw-plaque.is-winner{
-  border-color:#7a4a05;
-  background:linear-gradient(#fff1b8,#f2c94f);
-  box-shadow:0 0 0 3px rgba(255,194,26,.5),0 0 22px rgba(255,194,26,.35),0 4px 0 rgba(21,10,3,.85),0 12px 22px rgba(0,0,0,.55)
+  border-color:#d4af37;
+  box-shadow:0 0 0 1px rgba(212,175,55,.7),0 0 30px rgba(255,194,26,.22),0 18px 36px rgba(0,0,0,.58);
+  background:rgba(22,24,28,.96);
 }
-.aw-plq-ava{flex:none;display:grid;place-items:center;line-height:0}
-.aw-plq-ava .av{width:46px!important;height:46px!important;font-size:17px!important}
-.aw-plq-body{display:grid;gap:.05rem;min-width:0}
+.aw-plq-ava{display:grid;place-items:center;line-height:0;min-height:52px}
+.aw-plq-ava .av{width:52px!important;height:52px!important;font-size:20px!important}
+.aw-plq-body{display:grid;gap:.28rem;min-width:0;width:100%;justify-items:center}
 .aw-plq-name{
-  font-family:var(--display);font-weight:700;font-size:1.06rem;line-height:1.08;color:#241505;
-  overflow-wrap:break-word;word-break:normal;max-width:100%;
+  font-family:"Barlow Condensed","Segoe UI",system-ui,sans-serif;font-weight:600;font-size:1rem;line-height:1.15;color:#ffffff;
+  max-width:100%;overflow-wrap:break-word;word-break:break-word;text-shadow:0 2px 6px rgba(0,0,0,.85);
 }
+.aw-plq-name .aw-name-plain{display:inline}
+.aw-plq-name .aw-name-fx{display:none}
+/* efecto de nombre solo en seleccionado/ganador (mantiene legibilidad general) */
+.aw-plaque.is-selected .aw-plq-name .aw-name-plain,
+.aw-plaque.is-winner .aw-plq-name .aw-name-plain{display:none}
+.aw-plaque.is-selected .aw-plq-name .aw-name-fx,
+.aw-plaque.is-winner .aw-plq-name .aw-name-fx{display:inline}
 .aw-plq-name .ne{
   max-width:100%;vertical-align:baseline;
   white-space:normal !important;overflow:visible !important;text-overflow:clip !important;
-  display:inline !important;
-  background-color:transparent !important;
-  box-shadow:none !important;border:0 !important;
-  padding:0 !important;margin:0 !important;
-  text-shadow:none !important;filter:none !important;
-  -webkit-text-stroke:0 transparent !important;
+  display:inline !important;background-color:transparent !important;
+  box-shadow:none !important;border:0 !important;padding:0 !important;margin:0 !important;
 }
-.aw-plq-sub{font-size:.7rem;font-weight:700;color:#6b4a1f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.aw-plq-res{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.35rem;margin-top:.15rem}
-.aw-plq-bar{height:6px;border-radius:999px;background:#c8b47f;border:1px solid #8a6f3a;overflow:hidden}
+.aw-plq-sub{font-size:.68rem;font-weight:600;color:#c9ced8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;letter-spacing:.02em}
+.aw-plq-res{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.35rem;margin-top:.1rem;width:100%}
+.aw-plq-bar{height:5px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}
 .aw-plq-bar>i{display:block;height:100%;background:linear-gradient(90deg,#7fe044,#d4c24a);border-radius:999px}
 .aw-plaque.is-winner .aw-plq-bar>i{background:linear-gradient(90deg,#ffd84a,#ffae1a)}
-.aw-plq-res b{font-family:var(--display);font-weight:700;font-size:.86rem;color:#4a2d00;font-variant-numeric:tabular-nums}
+.aw-plq-res b{font-family:var(--display);font-weight:700;font-size:.8rem;color:#ffe8a3;font-variant-numeric:tabular-nums}
 .aw-plq-win{
-  position:absolute;top:-12px;left:-6px;padding:.1rem .45rem;border-radius:999px;
-  border:2px solid #150a03;background:linear-gradient(#ffe37a,#f2b400);color:#3a2200;
-  font-family:var(--display);font-weight:900;font-size:.64rem;letter-spacing:.06em;text-transform:uppercase;
-  box-shadow:0 3px 0 rgba(21,10,3,.6)
+  position:absolute;top:-11px;left:50%;transform:translateX(-50%);padding:.12rem .55rem;border-radius:999px;
+  border:1px solid #d4af37;background:linear-gradient(#ffe37a,#f2b400);color:#2a1a00;
+  font-family:var(--display);font-weight:800;font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;
+  box-shadow:0 6px 14px rgba(0,0,0,.35);white-space:nowrap;
 }
 .aw-plq-voted{
-  position:absolute;right:-6px;bottom:-11px;padding:.08rem .45rem;border-radius:999px;
-  border:2px solid #12200a;background:linear-gradient(#9bf06a,#5cc02c);color:#0f2a08;
-  font-family:var(--display);font-weight:800;font-size:.62rem;letter-spacing:.04em;text-transform:uppercase;
-  box-shadow:0 3px 0 rgba(21,10,3,.55)
+  position:absolute;right:-6px;bottom:-10px;padding:.1rem .5rem;border-radius:999px;
+  border:1px solid rgba(212,175,55,.7);background:rgba(20,20,16,.92);color:#ffd86a;
+  font-family:var(--display);font-weight:700;font-size:.6rem;letter-spacing:.05em;text-transform:uppercase;
+  box-shadow:0 6px 14px rgba(0,0,0,.35)
 }
 .aw-plaque.is-hit .aw-plq-ava{animation:awPop .62s var(--ease-out)}
-.aw-plaque.is-hit{box-shadow:0 0 0 3px rgba(255,194,26,.7),0 4px 0 rgba(21,10,3,.85),0 0 28px rgba(255,194,26,.5)}
-@keyframes awPop{0%{transform:scale(1)}35%{transform:scale(1.24) rotate(-5deg)}100%{transform:scale(1)}}
+.aw-plaque.is-hit{box-shadow:0 0 0 2px rgba(255,194,26,.7),0 0 28px rgba(255,194,26,.35),0 16px 34px rgba(0,0,0,.55)}
+@keyframes awPop{0%{transform:scale(1)}35%{transform:scale(1.2) rotate(-4deg)}100%{transform:scale(1)}}
 
-/* muchas cajas: placas más angostas para que no se pisen */
-.aw-stage.is-dense:not(.no3d) .aw-plaque{max-width:168px;gap:.38rem;padding:.26rem .42rem .3rem}
-.aw-stage.is-dense:not(.no3d) .aw-plq-name{font-size:.9rem;line-height:1.1}
+/* muchas cajas: placas compactas */
+.aw-stage.is-dense:not(.no3d) .aw-plaque{width:132px;gap:.32rem;padding:.52rem .45rem .48rem}
+.aw-stage.is-dense:not(.no3d) .aw-plq-name{font-size:.88rem;line-height:1.15}
 .aw-stage.is-dense:not(.no3d) .aw-plq-sub{display:none}
-.aw-stage.is-dense:not(.no3d) .aw-plq-ava .av{width:36px!important;height:36px!important;font-size:13px!important}
-.aw-stage.is-dense:not(.no3d) .aw-plq-res b{font-size:.74rem}
+.aw-stage.is-dense:not(.no3d) .aw-plq-ava .av{width:42px!important;height:42px!important;font-size:16px!important}
+.aw-stage.is-dense:not(.no3d) .aw-plq-res b{font-size:.72rem}
 
 /* duplas y clips en las placas */
 .aw-pair{display:flex;align-items:center}
@@ -417,4 +418,69 @@
   .aw-picker{margin:.1rem .65rem 0;padding:.65rem}
   .aw-picker-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
   .aw-picker.is-wheel .aw-pick{flex-basis:152px}
+}
+
+/* ===== Controles de carrusel en escenario 3D ===== */
+.aw-stage-nav{
+  position:absolute;top:50%;transform:translateY(-50%);
+  width:44px;height:64px;display:grid;place-items:center;
+  border:1px solid rgba(212,175,55,.45);border-radius:10px;
+  background:rgba(12,14,16,.58);color:#f6e7c8;
+  font-size:2rem;line-height:1;cursor:pointer;z-index:4;
+  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+  box-shadow:0 8px 20px rgba(0,0,0,.35);
+  transition:background .18s ease,border-color .18s ease,transform .18s ease,opacity .18s ease;
+}
+.aw-stage-nav:hover{background:rgba(22,24,20,.82);border-color:#d4af37}
+.aw-stage-nav:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.aw-stage-nav:active{transform:translateY(-50%) scale(.98)}
+.aw-stage-nav.prev{left:.65rem}
+.aw-stage-nav.next{right:.65rem}
+.aw-stage-nav[hidden]{display:none !important}
+.aw-stage-nav span{display:block;margin-top:-.15em}
+@media (max-width:640px){
+  .aw-stage-nav{width:38px;height:54px;font-size:1.7rem}
+  .aw-stage-nav.prev{left:.35rem}
+  .aw-stage-nav.next{right:.35rem}
+}
+
+/* ===== Spotlight dock (nominado seleccionado) ===== */
+.aw-dock-spot{align-items:center}
+.aw-dock-ava{flex:none;display:grid;place-items:center;min-width:72px}
+.aw-dock-ava .av{width:64px!important;height:64px!important;font-size:24px!important;box-shadow:0 8px 18px rgba(0,0,0,.35)}
+.aw-dock-ava.is-pair .av{width:54px!important;height:54px!important;font-size:20px!important}
+.aw-dock-ava .aw-pair .av{width:54px!important;height:54px!important;font-size:20px!important}
+.aw-dock-spot .aw-dock-copy{min-width:0}
+.aw-dock-spot .aw-dock-name{display:block;font-size:clamp(1.5rem,3.4vw,2rem);line-height:1.05;margin:.1rem 0 .15rem}
+.aw-dock-spot .aw-dock-name .ne{
+  white-space:normal !important;overflow:visible !important;text-overflow:clip !important;
+  display:inline !important;max-width:100%;
+  background-color:transparent !important;box-shadow:none !important;border:0 !important;
+  padding:0 !important;margin:0 !important;
+}
+.aw-dock-spot .aw-dock-line{color:var(--tan);font-size:.84rem}
+@media (max-width:640px){
+  .aw-dock-spot{gap:.65rem}
+  .aw-dock-ava{min-width:60px}
+  .aw-dock-ava .av{width:56px!important;height:56px!important;font-size:20px!important}
+}
+
+/* ===== Picker: nombres legibles (efecto solo en spotlight/placa seleccionada) ===== */
+.aw-pick-name{
+  font-family:"Barlow Condensed","Segoe UI",system-ui,sans-serif;
+  font-weight:600;font-size:14px;line-height:1.25;color:#fff;
+  text-shadow:0 2px 4px rgba(0,0,0,.9);
+  overflow-wrap:anywhere;word-break:break-word;max-width:100%;
+}
+.aw-pick-name .ne{
+  /* por si queda markup viejo: forzar legibilidad */
+  font-family:"Barlow Condensed","Segoe UI",system-ui,sans-serif !important;
+  font-weight:600 !important;font-size:14px !important;color:#fff !important;
+  text-shadow:0 2px 4px rgba(0,0,0,.9) !important;
+  background:none !important;background-color:transparent !important;
+  -webkit-text-fill-color:#fff !important;
+  filter:none !important;box-shadow:none !important;border:0 !important;
+  padding:0 !important;margin:0 !important;
+  white-space:normal !important;overflow:visible !important;text-overflow:clip !important;
+  display:inline !important;
 }

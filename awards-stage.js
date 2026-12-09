@@ -36,6 +36,9 @@
   let scene = null;
   let camera = null;
   let winnerLight = null;
+  let focusLight = null;
+  let ambient = null;
+  let sunLight = null;
   let raycaster = null;
   let pointer = null;
   let crateGeo = null;
@@ -47,6 +50,8 @@
   let lastTime = 0;
   let hoverId = null;
   let visible = true;
+  let particles = null;
+  let floor = null;
 
   const clamp01 = t => Math.max(0, Math.min(1, t));
   const easeOut = t => 1 - Math.pow(1 - t, 3);
@@ -84,7 +89,7 @@
         ${winner}
         <span class="aw-plq-ava">${item.avatarHtml || ''}</span>
         <span class="aw-plq-body">
-          <span class="aw-plq-name">${item.nameHtml || esc(item.label || 'Nominado')}</span>
+          <span class="aw-plq-name"><span class="aw-name-plain">${esc(item.label || 'Nominado')}</span><span class="aw-name-fx">${item.nameHtml || esc(item.label || 'Nominado')}</span></span>
           ${item.sub ? `<span class="aw-plq-sub">${esc(item.sub)}</span>` : ''}
           ${result}
         </span>
@@ -244,21 +249,22 @@
     camera.position.set(0, 2.15, 6);
     camera.lookAt(0, 0.95, 0);
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.95));
+    ambient = new THREE.AmbientLight(0xffffff, 0.95);
+    scene.add(ambient);
 
-    const sun = new THREE.DirectionalLight(0xfff2d6, 2.15);
-    sun.position.set(3.2, 6.5, 7);
+    sunLight = new THREE.DirectionalLight(0xfff2d6, 2.15);
+    sunLight.position.set(3.2, 6.5, 7);
     if (!reduced) {
-      sun.castShadow = true;
-      sun.shadow.mapSize.set(1024, 1024);
-      sun.shadow.camera.near = 0.5;
-      sun.shadow.camera.far = 30;
-      sun.shadow.camera.left = -7;
-      sun.shadow.camera.right = 7;
-      sun.shadow.camera.top = 7;
-      sun.shadow.camera.bottom = -7;
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.set(1024, 1024);
+      sunLight.shadow.camera.near = 0.5;
+      sunLight.shadow.camera.far = 30;
+      sunLight.shadow.camera.left = -7;
+      sunLight.shadow.camera.right = 7;
+      sunLight.shadow.camera.top = 7;
+      sunLight.shadow.camera.bottom = -7;
     }
-    scene.add(sun);
+    scene.add(sunLight);
 
     const fill = new THREE.DirectionalLight(0xffffff, 0.55);
     fill.position.set(-3.5, 2.5, 5.5);
@@ -266,12 +272,30 @@
 
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(40, 40),
-      new THREE.ShadowMaterial({ opacity: 0.38 })
+      new THREE.ShadowMaterial({ opacity: 0.34 })
     );
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = 0;
     ground.receiveShadow = true;
     scene.add(ground);
+
+    // Piso oscuro semirreflectante (sin Reflector extra): da escenario "premios".
+    floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(30, 18),
+      new THREE.MeshStandardMaterial({ color: 0x0b100d, roughness: 0.18, metalness: 0.25, transparent: true, opacity: 0.92 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -0.01;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const glow = new THREE.Mesh(
+      new THREE.CircleGeometry(3.4, 48),
+      new THREE.MeshBasicMaterial({ color: 0xffc21a, transparent: true, opacity: 0.08 })
+    );
+    glow.rotation.x = -Math.PI / 2;
+    glow.position.set(0, 0.01, 0.2);
+    scene.add(glow);
 
     crateGeo = new THREE.BoxGeometry(1, 1, 1);
 
@@ -295,6 +319,26 @@
 
     winnerLight = new THREE.PointLight(0xffc21a, 0, 4.5, 2);
     scene.add(winnerLight);
+
+    focusLight = new THREE.PointLight(0xffd36a, 0, 9, 2);
+    focusLight.position.set(0, 3.2, 2.2);
+    scene.add(focusLight);
+
+    // Partículas doradas flotando (atmósfera). Se desactivan en reduce-motion.
+    if (!reduced) {
+      const count = 70;
+      const pos = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        pos[i*3] = (Math.random() - 0.5) * 10;
+        pos[i*3+1] = 0.4 + Math.random() * 3.6;
+        pos[i*3+2] = -2.5 + Math.random() * 5.5;
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const m = new THREE.PointsMaterial({ color: 0xffd36a, size: 0.045, transparent: true, opacity: 0.55, depthWrite: false });
+      particles = new THREE.Points(g, m);
+      scene.add(particles);
+    }
 
     raycaster = new THREE.Raycaster();
     pointer = new THREE.Vector2();
@@ -408,7 +452,6 @@
     }
 
     if (n <= 3) {
-      // Podio: el ganador sube a una caja de apoyo; 2.º y 3.º quedan al piso.
       const pod = [
         { x: 0, y: BASE, z: 0.05, rotY: 0, support: false },
         { x: -1.9, y: BASE, z: 0.2, rotY: -0.14 },
@@ -421,17 +464,16 @@
     const twoRows = n > 6;
     if (!twoRows) {
       const spread = n <= 4 ? 2.05 : n <= 6 ? 2.55 : 3.15;
-      const slots = [];
       for (let i = 0; i < n; i++) {
         const t = (i / (n - 1)) * 2 - 1;
-        slots.push({
+        out.push({
           x: t * spread,
           y: BASE,
           z: 0.55 * (1 - t * t) - 0.2,
           rotY: -t * 0.08,
         });
       }
-      return slots;
+      return out;
     }
 
     const front = Math.ceil(n / 2);
@@ -467,7 +509,7 @@
     const pitch = mobile ? 0.40 : 0.31;                 // radianes de picado
     const limitX = mobile ? 0.88 : 0.92;
     const limitY = 0.86;
-    const topOf = p => p.y + 0.5;                       // tapa de la caja/pila
+    const topOf = p => p.y + 0.5 + (p.hero ? 0.34 : 0);                       // tapa de la caja/pila (ganador más alto)
     const plaquePx = Math.max(62, ...[...plaques.values()].map(el => el._h || 62));
 
     const tanHalf = Math.tan(fov * Math.PI / 360);
@@ -536,31 +578,52 @@
     place(best, midY);
   }
 
+  function hasWinner() {
+    for (const c of crates.values()) if (c.item.result && c.item.result.winner) return true;
+    return false;
+  }
+
   function poseStatic() {
     if (!API.mounted) return;
+    const win = hasWinner();
+    const focusId = (!win && API.selectedId) ? String(API.selectedId) : null;
     for (const c of crates.values()) {
       const selected = c.item.id === API.selectedId;
       const isWinner = !!(c.item.result && c.item.result.winner);
       const ghost = !!c.base.ghost;
-      c.mesh.position.set(c.base.x, c.base.y + (selected ? 0.12 : 0), c.base.z);
+      const focusSel = focusId && c.item.id === focusId;
+      const focusDim = focusId && c.item.id !== focusId;
+      const z = c.base.z + (focusSel ? 0.85 : (focusDim ? -0.28 : 0));
+      const y = c.base.y + (focusSel ? 0.18 : (focusDim ? -0.05 : 0)) + (selected ? 0.08 : 0);
+      c.mesh.position.set(c.base.x, y, z);
       c.mesh.rotation.set(0, c.base.rotY, 0);
       const baseS = isWinner ? 1.28 : (ghost ? 0.78 : 1);
-      c.mesh.scale.setScalar(baseS * (selected && !isWinner ? 1.045 : 1));
+      const focusS = focusSel ? 1.12 : (focusDim ? 0.94 : 1);
+      c.mesh.scale.setScalar(baseS * focusS * (selected && !isWinner ? 1.03 : 1));
       if (c.support) {
-        c.support.position.set(c.base.x, c.base.y - 1, c.base.z);
+        c.support.position.set(c.base.x, y - 1, z);
         c.support.rotation.set(0, c.base.rotY, 0);
       }
+      c._focusZ = z; c._focusY = y; c._focusS = baseS * focusS;
     }
+    applyFocusLights(true);
     updateWinnerLight(performance.now());
     updatePlaquePositions();
   }
 
   function updateScene(now, dt) {
+    const win = hasWinner();
+    const focusId = (!win && API.selectedId) ? String(API.selectedId) : null;
+    const k = Math.min(1, dt * 6);
+
     for (const c of crates.values()) {
       const selected = c.item.id === API.selectedId;
       const hovered = hoverId === c.item.id;
       const isWinner = !!(c.item.result && c.item.result.winner);
       const ghost = !!c.base.ghost;
+      const focusSel = focusId && c.item.id === focusId;
+      const focusDim = focusId && c.item.id !== focusId;
+
       const targetLift = selected ? 0.13 : (hovered ? 0.055 : 0);
       c.lift += (targetLift - c.lift) * Math.min(1, dt * 14);
 
@@ -579,22 +642,62 @@
         }
       }
 
+      const targetZ = c.base.z + (focusSel ? 0.85 : (focusDim ? -0.28 : 0));
+      const targetY = c.base.y + (focusSel ? 0.18 : (focusDim ? -0.05 : 0));
+      c._focusZ = (c._focusZ == null ? targetZ : c._focusZ + (targetZ - c._focusZ) * k);
+      c._focusY = (c._focusY == null ? targetY : c._focusY + (targetY - c._focusY) * k);
+
       const bob = (selected || isWinner) ? Math.sin(now / 520) * 0.03 * t : 0;
-      const y = c.base.y + (1 - t) * 3.4 + c.lift + bob + jump;
-      c.mesh.position.set(c.base.x, y, c.base.z);
+      const y = c._focusY + (1 - t) * 3.4 + c.lift + bob + jump;
+      c.mesh.position.set(c.base.x, y, c._focusZ);
       c.mesh.rotation.set((1 - t) * 0.14, c.base.rotY + (1 - t) * -0.22, (1 - t) * 0.07);
       if (c.support) {
-        c.support.position.set(c.base.x, y - 1, c.base.z);
+        c.support.position.set(c.base.x, y - 1, c._focusZ);
         c.support.rotation.copy(c.mesh.rotation);
         c.support.visible = t > 0.02;
       }
 
       const baseS = isWinner ? 1.28 : (ghost ? 0.78 : 1);
-      const s = baseS * (selected && !isWinner ? 1.045 : (hovered && !ghost ? 1.02 : 1));
-      c.mesh.scale.set(s, s * squash, s);
+      const focusS = focusSel ? 1.12 : (focusDim ? 0.94 : 1);
+      const targetS = baseS * focusS * (selected && !isWinner ? 1.03 : (hovered && !ghost ? 1.02 : 1));
+      c._focusS = (c._focusS == null ? targetS : c._focusS + (targetS - c._focusS) * k);
+      c.mesh.scale.set(c._focusS, c._focusS * squash, c._focusS);
     }
+
+    // partículas doradas flotando
+    if (particles && particles.geometry && particles.geometry.attributes.position) {
+      const arr = particles.geometry.attributes.position.array;
+      for (let i = 0; i < arr.length; i += 3) {
+        arr[i + 1] += 0.0018;
+        arr[i] += Math.sin(now / 1400 + i) * 0.00035;
+        if (arr[i + 1] > 4.2) { arr[i + 1] = 0.35; arr[i] = (Math.random() - 0.5) * 10; }
+      }
+      particles.geometry.attributes.position.needsUpdate = true;
+      particles.material.opacity = 0.45 + Math.sin(now / 900) * 0.08;
+    }
+
+    applyFocusLights(false, now);
     updateWinnerLight(now);
     updatePlaquePositions();
+  }
+
+  function applyFocusLights(staticMode, now) {
+    if (!focusLight || !ambient || !sunLight) return;
+    const win = hasWinner();
+    let target = null;
+    if (!win && API.selectedId) target = crates.get(String(API.selectedId)) || null;
+
+    if (target) {
+      focusLight.position.set(target.mesh.position.x, target.mesh.position.y + 2.2, target.mesh.position.z + 1.2);
+      const pulse = (!staticMode && !reduced && now) ? (Math.sin(now / 520) * 0.18) : 0;
+      focusLight.intensity = 2.6 + pulse;
+      ambient.intensity = 0.72;
+      sunLight.intensity = 1.45;
+    } else {
+      focusLight.intensity = 0;
+      ambient.intensity = 0.95;
+      sunLight.intensity = 2.15;
+    }
   }
 
   function updateWinnerLight(now) {
@@ -608,7 +711,7 @@
       return;
     }
     winnerLight.position.set(winner.mesh.position.x, winner.mesh.position.y + 1.15, winner.mesh.position.z + 0.5);
-    winnerLight.intensity = reduced ? 3.6 : 3.6 + Math.sin(now / 420) * 0.8;
+    winnerLight.intensity = reduced ? 3.6 : 3.6 + Math.sin((now || performance.now()) / 420) * 0.8;
   }
 
   function updatePlaquePositions() {
@@ -623,7 +726,8 @@
       if (!el) continue;
       const isWinner = !!(c.item.result && c.item.result.winner);
       const ghost = !!c.base.ghost;
-      v.set(c.mesh.position.x, c.mesh.position.y + 0.62, c.mesh.position.z).project(camera);
+      const topOffset = 0.52 * (c.mesh.scale ? c.mesh.scale.y : 1) + 0.1;
+      v.set(c.mesh.position.x, c.mesh.position.y + topOffset, c.mesh.position.z).project(camera);
       let x = (v.x * 0.5 + 0.5) * w;
       let y = (-v.y * 0.5 + 0.5) * h;
       const halfW = (el._w || 120) / 2;
