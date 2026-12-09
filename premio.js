@@ -653,6 +653,7 @@
   /* ---------- celebración (revelación) ---------- */
 
   let fireworksDone = false;
+  let fireworksTimer = 0;
   function launchRevealFireworks() {
     if (fireworksDone) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -668,35 +669,35 @@
     }
 
     const colors = ['#ffc21a', '#ff9a1f', '#ffe58a', '#7fe044', '#53c22a', '#fff3c4'];
-    const targets = [];
 
-    // Ganador en tarjetas media / ficha
-    document.querySelectorAll('.aw-mcard.is-winner, .aw-nrow.is-winner').forEach(el => targets.push(el));
-    // Escenario 3D
-    const stage = document.getElementById('awStage');
-    if (stage && stage.offsetParent !== null) targets.push(stage);
-    // Fallback: panel
-    if (!targets.length) {
-      const wrap = document.getElementById('awStageWrap');
-      if (wrap && !wrap.hidden) targets.push(wrap);
+    function targets() {
+      const t = [];
+      document.querySelectorAll('.aw-mcard.is-winner').forEach(el => t.push(el));
+      const stage = document.getElementById('awStage');
+      if (stage && stage.offsetParent !== null) t.push(stage);
+      if (!t.length) {
+        const wrap = document.getElementById('awStageWrap');
+        if (wrap && !wrap.hidden) t.push(wrap);
+      }
+      return t;
     }
 
     function origin() {
-      const pool = targets.length ? targets : [document.body];
-      const pick = pool[Math.floor(Math.random() * pool.length)];
+      const pool = targets();
+      const pick = (pool.length ? pool : [document.body])[Math.floor(Math.random() * (pool.length || 1))];
       const r = pick.getBoundingClientRect();
-      const cx = r.left + r.width * (0.2 + Math.random() * 0.6);
-      const cy = r.top + Math.max(40, r.height * (0.15 + Math.random() * 0.35));
+      const cx = r.left + r.width * (0.15 + Math.random() * 0.7);
+      const cy = r.top + Math.max(40, r.height * (0.10 + Math.random() * 0.45));
       return { cx, cy };
     }
 
-    function burst() {
+    function burst(power) {
       const { cx, cy } = origin();
-      const count = 26;
+      const count = power ? 34 : 22;
       for (let i = 0; i < count; i++) {
         const p = document.createElement('span');
         p.className = 'aw-spark';
-        const size = 5 + Math.random() * 7;
+        const size = 5 + Math.random() * 8;
         p.style.width = size + 'px';
         p.style.height = size + 'px';
         p.style.left = cx + 'px';
@@ -705,10 +706,10 @@
         root.appendChild(p);
 
         const angle = Math.random() * Math.PI * 2;
-        const dist = 55 + Math.random() * 150;
+        const dist = (power ? 90 : 55) + Math.random() * (power ? 180 : 140);
         const dx = Math.cos(angle) * dist;
         const dy = Math.sin(angle) * dist + 50;
-        const dur = 750 + Math.random() * 650;
+        const dur = 900 + Math.random() * 900;
         const anim = p.animate([
           { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 },
           { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0.2)`, opacity: 0 }
@@ -717,11 +718,23 @@
       }
     }
 
-    // ráfaga inicial + repeticiones suaves
-    burst();
-    setTimeout(burst, 380);
-    setTimeout(burst, 820);
-    setTimeout(burst, 1350);
+    // celebración inicial fuerte
+    burst(true);
+    setTimeout(() => burst(true), 350);
+    setTimeout(() => burst(false), 800);
+    setTimeout(() => burst(true), 1300);
+
+    // luego sigue de forma permanente pero suave mientras la página esté visible
+    const loop = () => {
+      if (document.visibilityState !== 'hidden') burst(false);
+      fireworksTimer = setTimeout(loop, 1800);
+    };
+    fireworksTimer = setTimeout(loop, 2200);
+
+    document.addEventListener('visibilitychange', () => {
+      // al volver a la pestaña, una pequeña ráfaga
+      if (document.visibilityState === 'visible' && fireworksDone) burst(false);
+    });
   }
 
   /* ---------- carga ---------- */

@@ -383,12 +383,34 @@
     if (!n) return out;
     const BASE = 0.5;                                   // la caja apoya en el piso (y = 0)
     const winner = items[0] && items[0].result && items[0].result.winner;
-    const winnerUp = n <= 3 && !!winner;
+
+    // REVELADO: una sola caja (ganador) al frente/centro, grande foco.
+    // El resto se manda bien al fondo y abajo; si no se ven, no importa.
+    if (winner) {
+      out.push({ x: 0, y: BASE + 0.1, z: 1.35, rotY: 0, support: false, hero: true });
+      for (let i = 1; i < n; i++) {
+        const k = i - 1;
+        const cols = 4;
+        const row = Math.floor(k / cols);
+        const col = k % cols;
+        const inRow = Math.min(cols, (n - 1) - row * cols);
+        const t = inRow === 1 ? 0 : (col / (inRow - 1)) * 2 - 1;
+        out.push({
+          x: t * (1.2 + inRow * 0.45),
+          y: BASE - 0.35 - row * 0.25,
+          z: -3.8 - row * 1.2 - Math.abs(t) * 0.15,
+          rotY: -t * 0.04,
+          support: false,
+          ghost: true,
+        });
+      }
+      return out;
+    }
 
     if (n <= 3) {
       // Podio: el ganador sube a una caja de apoyo; 2.º y 3.º quedan al piso.
       const pod = [
-        { x: 0, y: BASE + (winnerUp ? 1 : 0), z: 0.05, rotY: 0, support: winnerUp },
+        { x: 0, y: BASE, z: 0.05, rotY: 0, support: false },
         { x: -1.9, y: BASE, z: 0.2, rotY: -0.14 },
         { x: 1.9, y: BASE, z: 0.2, rotY: 0.14 },
       ];
@@ -409,29 +431,6 @@
           rotY: -t * 0.08,
         });
       }
-      // Al revelar, el ganador (índice 0) va al centro para que se destaque.
-      if (winner) {
-        const center = Math.floor((n - 1) / 2);
-        const order = [];
-        for (let i = 0; i < n; i++) order.push(i);
-        order.splice(0, 1);
-        order.splice(center, 0, 0); // coloca ganador en el centro
-        for (let i = 0; i < n; i++) {
-          const slot = { ...slots[i] };
-          if (order[i] === 0) {
-            slot.y = BASE + 0.55;
-            slot.z += 0.18;
-            slot.rotY = 0;
-            slot.support = true;
-          }
-          out.push(slot);
-        }
-        // out está por posición de slot; hay que mapear por item index.
-        // Reordenar: queremos out[itemIndex] = slot asignado a ese item.
-        const byItem = new Array(n);
-        for (let i = 0; i < n; i++) byItem[order[i]] = out[i];
-        return byItem;
-      }
       return slots;
     }
 
@@ -451,12 +450,6 @@
         });
       }
     });
-    // En 2 filas, si hay ganador (índice 0) dale un leve destaque sin romper filas.
-    if (winner && out[0]) {
-      out[0].y = BASE + 0.55;
-      out[0].z += 0.12;
-      out[0].support = true;
-    }
     return out;
   }
 
@@ -507,7 +500,8 @@
         if (v.y > out.maxY) out.maxY = v.y;
       };
       for (const p of layout) {
-        const top = topOf(p);
+        if (p.ghost) continue; // no encuadrar a los perdedores ocultos al fondo
+        const top = topOf(p) + (p.hero ? 0.34 : 0); // caja ganadora más grande
         for (const dx of [-0.62, 0, 0.62]) {
           for (const dz of [-0.62, 0.62]) {
             track(p.x + dx, 0, p.z + dz);
@@ -519,7 +513,9 @@
       return out;
     };
 
-    const topAll = (z) => Math.max(...layout.map(p => topOf(p) + reserveFor(p, z)));
+    const focus = layout.filter(p => !p.ghost);
+    const used = focus.length ? focus : layout;
+    const topAll = (z) => Math.max(...used.map(p => topOf(p) + (p.hero ? 0.34 : 0) + reserveFor(p, z)));
     let best = 12;
     for (let z = 2.2; z <= 12.0001; z += 0.02) {
       const s = span(z, topAll(z) / 2);
@@ -544,9 +540,12 @@
     if (!API.mounted) return;
     for (const c of crates.values()) {
       const selected = c.item.id === API.selectedId;
+      const isWinner = !!(c.item.result && c.item.result.winner);
+      const ghost = !!c.base.ghost;
       c.mesh.position.set(c.base.x, c.base.y + (selected ? 0.12 : 0), c.base.z);
       c.mesh.rotation.set(0, c.base.rotY, 0);
-      c.mesh.scale.setScalar(selected ? 1.045 : 1);
+      const baseS = isWinner ? 1.28 : (ghost ? 0.78 : 1);
+      c.mesh.scale.setScalar(baseS * (selected && !isWinner ? 1.045 : 1));
       if (c.support) {
         c.support.position.set(c.base.x, c.base.y - 1, c.base.z);
         c.support.rotation.set(0, c.base.rotY, 0);
@@ -560,6 +559,8 @@
     for (const c of crates.values()) {
       const selected = c.item.id === API.selectedId;
       const hovered = hoverId === c.item.id;
+      const isWinner = !!(c.item.result && c.item.result.winner);
+      const ghost = !!c.base.ghost;
       const targetLift = selected ? 0.13 : (hovered ? 0.055 : 0);
       c.lift += (targetLift - c.lift) * Math.min(1, dt * 14);
 
@@ -578,7 +579,7 @@
         }
       }
 
-      const bob = selected ? Math.sin(now / 520) * 0.03 * t : 0;
+      const bob = (selected || isWinner) ? Math.sin(now / 520) * 0.03 * t : 0;
       const y = c.base.y + (1 - t) * 3.4 + c.lift + bob + jump;
       c.mesh.position.set(c.base.x, y, c.base.z);
       c.mesh.rotation.set((1 - t) * 0.14, c.base.rotY + (1 - t) * -0.22, (1 - t) * 0.07);
@@ -588,7 +589,8 @@
         c.support.visible = t > 0.02;
       }
 
-      const s = selected ? 1.045 : (hovered ? 1.02 : 1);
+      const baseS = isWinner ? 1.28 : (ghost ? 0.78 : 1);
+      const s = baseS * (selected && !isWinner ? 1.045 : (hovered && !ghost ? 1.02 : 1));
       c.mesh.scale.set(s, s * squash, s);
     }
     updateWinnerLight(now);
@@ -614,9 +616,13 @@
     const w = stage.clientWidth || 1;
     const h = stage.clientHeight || 1;
     const v = new THREE.Vector3();
+    let hasWinner = false;
+    for (const c of crates.values()) { if (c.item.result && c.item.result.winner) { hasWinner = true; break; } }
     for (const c of crates.values()) {
       const el = plaques.get(c.item.id);
       if (!el) continue;
+      const isWinner = !!(c.item.result && c.item.result.winner);
+      const ghost = !!c.base.ghost;
       v.set(c.mesh.position.x, c.mesh.position.y + 0.62, c.mesh.position.z).project(camera);
       let x = (v.x * 0.5 + 0.5) * w;
       let y = (-v.y * 0.5 + 0.5) * h;
@@ -626,9 +632,12 @@
       if (y - plaqueH < 6) y = plaqueH + 6;          // nunca recorta la placa ganadora
       if (y > h + 40) y = h + 40;
       const onScreen = v.z < 1 && y > -6 && y < h + 70;
+      const hideForWinnerFocus = hasWinner && !isWinner; // revelar: foco solo en ganador
+      const fade = ghost ? 0.18 : 1;
       el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
-      el.style.opacity = onScreen && c.introT > 0.06 ? '1' : '0';
+      el.style.opacity = (!hideForWinnerFocus && onScreen && c.introT > 0.06) ? String(fade) : '0';
       el.style.zIndex = String(100 + Math.round(c.mesh.position.z * 10));
+      el.style.pointerEvents = hideForWinnerFocus ? 'none' : '';
     }
   }
 
