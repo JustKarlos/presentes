@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Categoría · Los Coci Awards</title>
-<meta name="description" content="Categoría de Los Coci Awards: nominados, estado de la votación y resultados de la comunidad.">
+<title>Los Coci Awards · Programa y votación</title>
+<meta name="description" content="Programa de Los Coci Awards: una página por categoría con sus nominados y el voto a ciegas de la comunidad.">
 <link rel="canonical" href="https://presentescoci.vercel.app/premios">
 <meta name="theme-color" content="#0d2013">
 <meta name="color-scheme" content="dark">
@@ -13,15 +13,14 @@
 <meta property="og:site_name" content="Ranking de presentes">
 <meta property="og:locale" content="es_LA">
 <meta property="og:url" content="https://presentescoci.vercel.app/premios">
-<meta property="og:title" content="Categoría · Los Coci Awards">
-<meta property="og:description" content="Elegí a tus favoritos de la comunidad en Los Coci Awards. Voto a ciegas y revelación final.">
+<meta property="og:title" content="Los Coci Awards · Programa y votación">
+<meta property="og:description" content="Votá a lo mejor de la comunidad en Los Coci Awards. Cierre de año, voto a ciegas y revelación final.">
 <meta property="og:image" content="https://presentescoci.vercel.app/assets/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="paint-engine.js"></script>
 <script src="rank-engine.js"></script>
 <script src="site-core.js"></script>
-<script src="awards-core.js"></script>
 <link rel="stylesheet" href="site.css">
 <link rel="stylesheet" href="premios.css">
 </head>
@@ -40,51 +39,16 @@
 </header>
 
 <main id="main">
-  <div id="awRoot" class="aw-page aw-catpage" aria-busy="true">
-    <nav class="aw-crumb" aria-label="Ubicación">
-      <a href="/premios">← Todo el programa</a>
-      <span class="aw-crumb-sep" aria-hidden="true">/</span>
-      <span id="awCrumbCat">Categoría</span>
-    </nav>
-
-    <header class="aw-cathero panel">
-      <p class="aw-kicker" id="awKicker">Los Coci Awards</p>
-      <h1 class="aw-catname" id="awCatName">Cargando categoría…</h1>
-      <p class="aw-lead" id="awLead">Buscando nominados…</p>
-      <div class="aw-cathero-foot">
-        <span class="aw-status draft" id="awStatus">Cargando</span>
-        <span class="aw-catkind" id="awKind"></span>
-        <span class="aw-votes" id="awVotes" hidden></span>
-      </div>
-    </header>
-
-    <section class="aw-stagewrap panel" id="awStageWrap" hidden aria-labelledby="awStageTitle">
-      <h2 class="aw-stage-title" id="awStageTitle">Los nominados</h2>
-      <div class="aw-stage" id="awStage">
-        <canvas id="awCanvas" aria-hidden="true"></canvas>
-        <div class="aw-plaques" id="awPlaques"></div>
-        <p class="aw-stage-note" id="awStageNote" hidden></p>
-      </div>
-      <div id="awMediaGrid" class="aw-mediagrid" hidden></div>
-      <div class="aw-dock" id="awDock" role="status" aria-live="polite"></div>
-    </section>
-
-    <section class="aw-detpanel panel" id="awDetail" hidden aria-labelledby="awNomTitle">
-      <h2 class="ptitle" id="awNomTitle">Ficha de nominados</h2>
-      <ol class="aw-nomlist" id="awNomList"></ol>
-      <p class="aw-msg" id="awMsg" role="status" aria-live="polite"></p>
-    </section>
-
-    <nav class="aw-catnav" id="awCatNav" hidden aria-label="Otras categorías">
-      <a class="aw-catnav-link" id="awPrev" href="/premios"><span aria-hidden="true">←</span><span><small>Categoría anterior</small><b id="awPrevName"></b></span></a>
-      <a class="aw-catnav-link next" id="awNext" href="/premios"><span><small>Categoría siguiente</small><b id="awNextName"></b></span><span aria-hidden="true">→</span></a>
-    </nav>
-
-    <p class="aw-foot">Los Coci Awards · voto anónimo · <a href="/premios">Ver el programa completo</a></p>
+  <div id="awRoot" class="aw-page" aria-busy="true">
+    <div class="aw-hero panel">
+      <p class="aw-kicker">Cierre de año de la comunidad</p>
+      <h1 class="aw-title">LOS COCI AWARDS</h1>
+      <p class="aw-lead" id="awLead">Cargando premios…</p>
+    </div>
   </div>
 </main>
 
-<script src="awards-stage.js"></script>
-<script src="premio.js"></script>
+<script src="awards-core.js"></script>
+<script src="premios.js"></script>
 </body>
 </html>
