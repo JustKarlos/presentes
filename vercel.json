@@ -1,7 +1,8 @@
 {
   "cleanUrls": true,
   "rewrites": [
-    { "source": "/@([^/]+)", "destination": "/perfil?u=$1" }
+    { "source": "/@([^/]+)", "destination": "/perfil?u=$1" },
+    { "source": "/premios/([^/]+)", "destination": "/premio?c=$1" }
   ],
   "headers": [
     {
