@@ -230,6 +230,9 @@
       setMsg(`Voto guardado: ${item ? item.name : 'nominado'}. Podés cambiarlo hasta el cierre.`, 'ok');
       renderDock();
       renderList();
+      syncPicker();
+      const mg = el('awMediaGrid');
+      if (mg && !mg.hidden) renderMediaCards(mg);
       focusPick(id);
       return;
     }
@@ -254,20 +257,22 @@
   function renderStage() {
     const wrap = el('awStageWrap');
     const media = el('awMediaGrid');
+    const picks = el('awPickRow');
     if (!wrap) return;
     if (!state.items.length) {
       wrap.hidden = true;
       if (media) { media.hidden = true; media.innerHTML = ''; }
+      if (picks) { picks.hidden = true; picks.innerHTML = ''; }
       return;
     }
     if (isMediaCat()) {
       // Media: tarjetas, sin escena 3D.
-      wrap.hidden = true;
       if (stageApi) stageApi.setItems([]);
       wrap.hidden = false;
       const title = el('awStageTitle');
       if (title) title.textContent = state.revealed ? 'Resultados de la categoría' : 'Los nominados';
       if (stageEl) stageEl.style.display = 'none';
+      if (picks) { picks.hidden = true; picks.innerHTML = ''; }
       if (media) { media.hidden = false; renderMediaCards(media); }
       return;
     }
@@ -282,6 +287,74 @@
     } else if (stageEl) {
       stageEl.classList.add('no3d');
     }
+    renderPicker();
+  }
+
+  function renderPicker() {
+    const picks = el('awPickRow');
+    if (!picks) return;
+    // Rueda/selector: muestra todos los nominados con nombre completo legible.
+    // Se usa siempre en persona/dupla; con muchos es clave para elegir.
+    if (isMediaCat() || !state.items.length) {
+      picks.hidden = true;
+      picks.innerHTML = '';
+      return;
+    }
+    const many = state.items.length > 4;
+    picks.hidden = false;
+    picks.classList.toggle('is-wheel', many);
+    const selectable = state.open && !state.revealed;
+    picks.innerHTML = `
+      <div class="aw-picker-head">
+        <span class="aw-picker-title">${many ? 'Elegí tu nominado' : 'Nominados'}</span>
+        <span class="aw-picker-hint">${many ? 'Deslizá para ver todos' : ''}</span>
+      </div>
+      <div class="aw-picker-strip" role="listbox" aria-label="Nominados">
+        ${state.items.map((item) => {
+          const isSelected = state.selectedId === item.id;
+          const isVoted = state.votedId === item.id;
+          const isWinner = state.revealed && item.result && item.result.winner;
+          const cls = ['aw-pick', isSelected ? 'is-selected' : '', isVoted ? 'is-voted' : '', isWinner ? 'is-winner' : ''].filter(Boolean).join(' ');
+          return `<button type="button" role="option" aria-selected="${isSelected ? 'true' : 'false'}" class="${cls}" data-id="${esc(item.id)}">
+            <span class="aw-pick-ava${item.pair ? ' is-pair' : ''}">${item.avatarHtml}</span>
+            <span class="aw-pick-name">${item.nameHtml || esc(item.label || 'Nominado')}</span>
+            ${isVoted ? '<span class="aw-pick-badge">Tu voto</span>' : ''}
+            ${isWinner ? '<span class="aw-pick-badge win">Ganador</span>' : ''}
+          </button>`;
+        }).join('')}
+      </div>`;
+    picks.querySelectorAll('.aw-pick').forEach(btn => {
+      btn.addEventListener('click', () => select(btn.getAttribute('data-id')));
+    });
+    syncPicker();
+  }
+
+  function syncPicker() {
+    const picks = el('awPickRow');
+    if (!picks || picks.hidden) return;
+    picks.querySelectorAll('.aw-pick').forEach(btn => {
+      const id = btn.getAttribute('data-id');
+      const on = id === state.selectedId;
+      const isVoted = state.votedId === id;
+      const isWinner = state.revealed && state.items.find(i => i.id === id)?.result?.winner;
+      btn.classList.toggle('is-selected', on);
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+      let badge = btn.querySelector('.aw-pick-badge:not(.win)');
+      if (isVoted) {
+        if (!badge) { badge = document.createElement('span'); badge.className = 'aw-pick-badge'; badge.textContent = 'Tu voto'; btn.appendChild(badge); }
+      } else if (badge) { badge.remove(); }
+      // scroll selected into view in wheel mode
+      if (on && picks.classList.contains('is-wheel')) {
+        const strip = picks.querySelector('.aw-picker-strip');
+        if (strip) {
+          const r = btn.getBoundingClientRect();
+          const sr = strip.getBoundingClientRect();
+          if (r.left < sr.left || r.right > sr.right) {
+            btn.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+          }
+        }
+      }
+    });
   }
 
   function renderMediaCards(container) {
@@ -499,6 +572,7 @@
       }
     });
     syncMediaSelection();
+    syncPicker();
   }
 
   /* ---------- cabecera y navegación ---------- */
@@ -596,8 +670,10 @@
     const wrap = el('awStageWrap');
     const detail = el('awDetail');
     const media = el('awMediaGrid');
+    const picks = el('awPickRow');
     if (wrap) wrap.hidden = true;
     if (media) { media.hidden = true; media.innerHTML = ''; }
+    if (picks) { picks.hidden = true; picks.innerHTML = ''; }
     const text = state.open
       ? 'Todavía no hay nominados en esta categoría. Volvé pronto.'
       : Awards.statusInfo(state.edition.status).catLead;
