@@ -177,13 +177,30 @@
 
   async function savePS(patch){
     if(busy || !wallet) return; setBusy(true);
+    const prev = PS ? { ...PS } : null;
     const r = await shopApi('/shop/profile', patch);
-    if(!r || !r.ok){
-      mpMsg(r?.reason === 'invalid' ? 'Esa fecha no es válida. Revisá el día y el mes.' : 'No se pudo guardar. Intentá otra vez.', false);
-      try { const g = await shopApi('/shop/profile'); if(g && g.ok) PS = g.settings; } catch {}
-      setBusy(false); render(); return;
+    // Fuente de verdad: releer ajustes (el POST puede devolver formas distintas).
+    const g = await shopApi('/shop/profile').catch(() => null);
+    const canon = (g && g.ok && g.settings && typeof g.settings === 'object') ? g.settings : null;
+    if (canon) {
+      PS = canon;
+    } else if (r && r.ok !== false && r && r.settings && typeof r.settings === 'object') {
+      PS = r.settings;
+    } else if (r && r.ok !== false) {
+      // POST ok pero sin settings legibles y GET falló: conservar el cambio local.
+      PS = { ...(prev || {}), ...patch };
+    } else {
+      PS = prev;
     }
-    PS = r.settings; setBusy(false); render(); mpMsg('Guardado ✔');
+    setBusy(false); render();
+    if (!r || r.ok === false) {
+      console.warn('savePS failed', r);
+      return mpMsg(r?.reason === 'invalid' ? 'Esa fecha no es válida. Revisá el día y el mes.' : 'No se pudo guardar. Intentá otra vez.', false);
+    }
+    // Si el servidor no aplicó el cambio, avisar (evita el "se vuelve solo").
+    const stuck = canon && Object.keys(patch).some(k => typeof patch[k] === 'boolean' && typeof canon[k] === 'boolean' && canon[k] !== patch[k]);
+    if (stuck) return mpMsg('No se pudo guardar este ajuste (el servidor lo rechazó).', false);
+    mpMsg('Guardado ✔');
   }
 
   async function mpAct(kind, id, type){
