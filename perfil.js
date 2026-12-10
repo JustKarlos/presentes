@@ -98,8 +98,9 @@
     const pct = Math.max(0, Math.min(100, Math.round((Number(u.xp) - start) / span * 100)));
     const nt = nextTier(u.level);
     const falta = Math.max(0, next - Number(u.xp));
+    const b = (typeof badgeHtml === 'function' ? badgeHtml(u, 28) : '');
     return `<div class="pf-rank-card">
-      <div class="pf-rank-head">${sprite(RankEngine.keyOfUser(u), 44)}<div class="pf-rank-titles"><b>${esc(title)}</b><span>Nivel ${nf(u.level)}</span></div></div>
+      <div class="pf-rank-head">${sprite(RankEngine.keyOfUser(u), 44)}${b}<div class="pf-rank-titles"><b>${esc(title)}</b><span>Nivel ${nf(u.level)}</span></div></div>
       <div class="xpbar pf-xpbar" role="progressbar" aria-label="Progreso de XP" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i><em>${nf(u.xp)} / ${nf(u.xp_next)} XP</em></div>
       <p class="pf-xpnote">${falta === 1 ? 'Falta' : 'Faltan'} ${nf(falta)} XP para el nivel ${nf(u.level + 1)}.${nt ? ` Siguiente rango: ${esc(nt[1])} (nivel ${nf(nt[0])}).` : ' Alcanzaste el rango máximo.'}</p>
     </div>`;
@@ -309,7 +310,7 @@
       const [stats, quests, pub] = await Promise.all([
         db.rpc('get_user_stats', { p_username: username }),
         db.rpc('get_quests', { p_username: username }).then(r => r.data || null, () => null),
-        db.rpc('get_public_profile', { p_username: username }).then(r => r.data || null, () => null),
+        db.rpc('get_public_profile', { p_username: username }).then(r => (r && !r.error ? r.data : null), () => null),
       ]);
       if(stats.error){
         console.error('get_user_stats', stats.error);
@@ -321,7 +322,7 @@
           'Puede que todavía no haya escrito <code>!presente</code> en el chat durante un directo, o que el nombre de usuario no sea exacto. Probá con el usuario de Kick tal como aparece en su perfil.');
         return;
       }
-      render(stats.data, quests, pub);
+      render(stats.data, quests, (pub && typeof pub === 'object') ? pub : { owned: [] });
       if (typeof preloadPaintImages === 'function') {
         const paintIds = [stats.data.name_id, ...(pub && Array.isArray(pub.owned) ? pub.owned : [])].filter(Boolean);
         preloadPaintImages(paintIds.length ? paintIds : null);
