@@ -206,9 +206,10 @@ async function loadBoard(){
 function rowItem(u){
   const sub = st.metric === 'streaks' ? `Mejor racha: ${u.best_streak} ${plural(u.best_streak,'día','días')}` : ago(u.last_seen);
   const title = u.rank_title || rankOf(u.level)[1];
+  const b = (typeof badgeHtml === 'function' ? badgeHtml(u, 18) : '');
   return `<li><a class="row" href="/@${encodeURIComponent(u.username)}"><span class="rk">${u.rank}</span>${avatarF(u,40)}
     <span class="info"><b>${nameHtml(u)}<span class="lvl">Nv. ${u.level}</span></b>
-      <small class="rk2">${sprite(RankEngine.keyOfUser(u),14)}<span>${esc(title)} · ${sub}</span></small></span>
+      <small class="rk2">${sprite(RankEngine.keyOfUser(u),14)}${b}<span>${esc(title)} · ${sub}</span></small></span>
     <span class="total">${fmtVal(st.metric,u.value)}</span></a></li>`;
 }
 

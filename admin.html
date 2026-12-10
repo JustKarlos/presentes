@@ -107,14 +107,14 @@ button.ghost{background:transparent;color:var(--tan);border-color:var(--rim)}but
       <h2 id="ft">Nuevo objeto</h2>
       <div id="pv"><small style="color:var(--tan)">Elegí una imagen para ver cómo queda</small></div>
       <label>Imagen (PNG, WEBP, JPG o GIF · máx. 4 MB)<input id="file" type="file" accept="image/png,image/webp,image/jpeg,image/gif"></label>
-      <div class="row"><label>Tipo<select id="type"><option value="frame">Marco de avatar</option><option value="background">Fondo de perfil</option><option value="name_effect">Efecto de nombre (solo clase CSS)</option><option value="badge">Insignia de rango</option></select></label>
+      <div class="row"><label>Tipo<select id="type"><option value="frame">Marco de avatar</option><option value="background">Fondo de perfil</option><option value="name_effect">Efecto de nombre (solo clase CSS)</option><option value="badge">Insignia (tienda)</option></select></label>
         <label>Nombre<input id="name" required maxlength="60"></label></div>
       <label>Descripción<input id="desc" maxlength="200"></label>
       <div class="row"><label>Precio (XP)<input id="cost" type="number" min="0" value="3000"></label><label>Orden<input id="sort" type="number" value="100"></label></div>
       <div class="row"><label>Colección (opcional)<input id="coll" maxlength="30" placeholder="Halloween"></label><label>Clase CSS (opcional)<input id="css" maxlength="40" placeholder="fr-pumpkin"></label></div>
       <label id="lInset">Tamaño del marco: <span id="vInset">-35.7</span> % (-35.7 = marcos de este set)<input id="inset" type="range" min="-60" max="-15" step=".1" value="-35.7"></label>
       <div id="lDim"><label>Oscurecer fondo: <span id="vDim">0.15</span><input id="dim" type="range" min="0" max=".6" step=".05" value=".15"></label><label class="chk"><input id="border" type="checkbox"> La imagen ya trae su propio borde</label><label class="chk"><input id="wide" type="checkbox"> Fondo horizontal (el perfil se abre en vista ancha)</label></div>
-      <label id="lRank" hidden>Insignia de rango<select id="rRank"></select></label>
+      <p id="lRank" hidden class="hint" style="margin:.2rem 0 0;color:var(--tan)">Insignia de tienda: se compra y se equipa sin requisito de nivel. Subí la imagen de la insignia.</p>
 <label class="chk"><input id="active" type="checkbox" checked> Activo en la tienda</label><label class="chk"><input id="isnew" type="checkbox"> Marcar como “Nuevo”</label>
       <input id="id" type="hidden">
       <div class="acts"><button type="submit">Guardar</button><button type="button" class="ghost" id="reset">Nuevo</button><button type="button" class="del" id="del" hidden>Eliminar</button></div>
@@ -376,23 +376,12 @@ function renderList() {
 function fill(c) {
   $('id').value = c?.id || ''; $('ft').textContent = c ? 'Editar objeto' : 'Nuevo objeto'; $('del').hidden = !c; pending = null; pendUrl = c?.asset_url || ''; $('file').value = '';
   $('type').value = c?.type || 'frame'; $('name').value = c?.name || ''; $('desc').value = c?.description || ''; $('cost').value = c?.cost ?? 3000; $('sort').value = c?.sort ?? Math.max(100, ...ITEMS.map(i => i.sort + 1 || 0));
-  $('coll').value = c?.meta?.collection || ''; $('css').value = c?.css_class || ''; $('inset').value = c?.meta?.inset ?? -35.7; $('dim').value = c?.meta?.dim ?? .15; $('border').checked = !!c?.meta?.border; $('wide').checked = !!c?.meta?.wide; $('rRank').value = c?.rank_id || '';
+  $('coll').value = c?.meta?.collection || ''; $('css').value = c?.css_class || ''; $('inset').value = c?.meta?.inset ?? -35.7; $('dim').value = c?.meta?.dim ?? .15; $('border').checked = !!c?.meta?.border; $('wide').checked = !!c?.meta?.wide;
   $('active').checked = c ? c.active : true; $('isnew').checked = !!c?.meta?.new; sync(); renderList();
 }
 function sync() {
   const t = $('type').value; $('lInset').hidden = t !== 'frame'; $('lDim').hidden = t !== 'background'; $('lRank').hidden = t !== 'badge'; $('vInset').textContent = $('inset').value; $('vDim').textContent = $('dim').value;
-  if (t === 'badge') {
-    const ranks = window.__ranks || [];
-    const cur = $('rRank').value;
-    $('rRank').innerHTML = ranks.map(r => `<option value="${r.id}">${esc(r.title)} (Nv. ${r.min_level})</option>`).join('') || '<option value="">Sin rangos</option>';
-    if (cur) $('rRank').value = cur;
-  }
   const u = pendUrl, pv = $('pv');
-  if (!u && t === 'badge') {
-    const rid = +$('rRank').value; const rk = (window.__ranks || []).find(r => r.id === rid);
-    pv.innerHTML = rk ? (rk.image_url ? `<img src="${esc(rk.image_url)}" style="width:96px;height:96px;object-fit:contain;image-rendering:pixelated">` : (window.RankEngine ? window.RankEngine.sprite(rk.key, 96) : '')) : '<small style="color:var(--tan)">Elegí un rango o una imagen</small>';
-    return;
-  }
   pv.innerHTML = !u ? '<small style="color:var(--tan)">Elegí una imagen para ver cómo queda</small>'
     : t === 'frame' ? `<div class="fa" style="--fi:url('${u}');--fin:${$('inset').value}%"><i></i></div>`
     : t === 'background' ? `<div class="bgp" style="${$('wide').checked ? 'height:150px;' : ''}background-image:linear-gradient(rgba(0,0,0,${$('dim').value}),rgba(0,0,0,${$('dim').value})),url('${u}')">${esc($('name').value || 'Nombre')}<br><small>XP total 12.345</small></div>`
@@ -405,10 +394,9 @@ async function upload(file, type, name) { const fd = new FormData(); fd.append('
 $('f').addEventListener('submit', async (e) => {
   e.preventDefault(); const type = $('type').value, name = $('name').value.trim(); let url = pending ? '' : pendUrl;
   if (pending) { const r = await upload(pending, type, name); if (!r.ok) return toast(r.reason || 'No se pudo subir la imagen'); url = r.url; }
-  if (type !== 'name_effect' && type !== 'badge' && !url && !$('css').value) return toast('Falta la imagen (o una clase CSS)');
-if (type === 'badge' && !url && !$('css').value && !$('rRank').value) return toast('Falta la imagen o la insignia de rango');
+  if (type !== 'name_effect' && !url && !$('css').value) return toast('Falta la imagen (o una clase CSS)');
   const r = await api('/upsert', {json: {id: $('id').value || slug(name), type, name, description: $('desc').value, cost: +$('cost').value, css_class: $('css').value.trim(), asset_url: url, sort: +$('sort').value, active: $('active').checked,
-    rank_id: type === 'badge' ? (+$('rRank').value || null) : null,
+    rank_id: null,
     meta: {inset: +$('inset').value, dim: +$('dim').value, border: $('border').checked, wide: $('wide').checked, collection: $('coll').value.trim(), new: $('isnew').checked}}});
   if (!r.ok) return toast(r.reason || 'Error al guardar'); toast('Guardado ✔'); await load(); fill(r.item);
 });

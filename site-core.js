@@ -120,6 +120,18 @@
     const c = id && COS.get(id);
     return c?.meta?.paint && window.PaintEngine ? PaintEngine.register(c.id, c.meta.paint) : '';
   }
+
+  // Insignia cosmética de tienda (separada del rango por nivel).
+  function badgeOf(u){
+    const id = u?.badge_id ?? u?.equipped_badge_id ?? u?.equipped?.badge;
+    return (id && COS.get(id)) || null;
+  }
+  function badgeHtml(u, size){
+    const c = badgeOf(u); if(!c) return '';
+    if(c.url) return `<img class="shop-badge" src="${esc(c.url)}" width="${size}" height="${size}" alt="" style="object-fit:contain;image-rendering:pixelated;vertical-align:-.2em">`;
+    if(c.css) return `<span class="shop-badge ${esc(c.css)}" aria-hidden="true"></span>`;
+    return '';
+  }
   const paintPreloaded = new Set();
   function paintImageUrls(input){
     const out = [];
@@ -153,7 +165,7 @@
     const p = paintClsOf(u.name_id ?? u.equipped_name_effect_id ?? u.equipped?.name_effect);
     return `<span class="ne ${p || nameFxOf(u)}">${esc(u.display_name || u.username || '')}</span>`;
   };
-  Object.assign(window, { COS, loadCosmetics, cosClass, frameOf, nameFxOf, avatarF, paintClsOf, paintImageUrls, preloadPaintImages, nameHtml });
+  Object.assign(window, { COS, loadCosmetics, cosClass, frameOf, nameFxOf, avatarF, paintClsOf, paintImageUrls, preloadPaintImages, nameHtml, badgeOf, badgeHtml });
 
   /* ---------- sets de perfil ----------
      Un cosmético `profile_set` guarda su estética en `meta`. Estos helpers validan

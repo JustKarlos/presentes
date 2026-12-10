@@ -144,8 +144,7 @@
     if(c.type === 'frame'){
       vis = avatarF({ ...u, frame_id: c.id }, 56);
     } else if(c.type === 'badge'){
-      const rk = window.RankEngine && RankEngine.byId ? RankEngine.byId(c.rank_id) : null;
-      vis = rk ? sprite(rk.key, 48) : (c.url ? `<img src="${esc(c.url)}" width="48" height="48" style="object-fit:contain;image-rendering:pixelated" alt="">` : '<span style="font-size:1.6rem">🏅</span>');
+      vis = c.url ? `<img src="${esc(c.url)}" width="48" height="48" style="object-fit:contain;image-rendering:pixelated" alt="">` : `<span class="${esc(c.css || '')}" style="font-size:1.6rem">🏅</span>`;
     } else {
       vis = `<div class="swatch ${c.css}" style="${c.url ? `background-image:url('${esc(c.url)}');background-size:cover;background-position:center bottom;image-rendering:pixelated` : ''}"></div>`;
     }

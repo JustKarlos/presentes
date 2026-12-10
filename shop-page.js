@@ -294,7 +294,7 @@
   const me = () => wallet ? {username: wallet.username, display_name: wallet.display_name, avatar_url: wallet.avatar_url} : {username: 'tu', display_name: 'Tu nombre', avatar_url: null};
   const cat = () => [...COS.values()].filter(c => c.active && (bgOn || c.type !== 'background'));
   const visible = () => [...COS.values()].filter(c => (c.active || own(c)) && (bgOn || c.type !== 'background'));
-  const own = c => !!wallet?.owned?.includes(c.id), eqd = c => !!wallet && (c.type === 'badge' ? wallet.equipped?.rank === c.id : wallet.equipped?.[c.type] === c.id);
+  const own = c => !!wallet?.owned?.includes(c.id), eqd = c => !!wallet && wallet.equipped?.[c.type] === c.id;
   const isNew = c => c.meta?.new || (c.created_at && Date.now() - new Date(c.created_at) < 10 * 864e5);
   const RL = ['Común', 'Raro', 'Épico', 'Legendario'];
   const TYPEL = {frame: 'Marco', name_effect: 'Nombre', profile_set: 'Set de perfil', background: 'Fondo', badge: 'Insignia'};
@@ -306,7 +306,7 @@
 
   const tile = (c, u) => c.type === 'frame' ? avatarF({...u, frame_id: c.id}, 64)
     : c.type === 'name_effect' ? `<span class="sp-tile-name" style="font-size:1.45rem;font-family:var(--display);font-weight:700">${nameHtml({...u, name_id: c.id})}</span>`
-    : c.type === 'badge' ? (() => { const rk = window.RankEngine && window.RankEngine.byId ? window.RankEngine.byId(c.rank_id) : null; return rk ? window.RankEngine.sprite(rk.key, 64) : (c.asset_url ? `<img src="${esc(c.asset_url)}" width="64" height="64" style="object-fit:contain;image-rendering:pixelated" alt="">` : '<span style="font-size:2rem">🏅</span>'); })()
+    : c.type === 'badge' ? (c.url ? `<img src="${esc(c.url)}" width="64" height="64" style="object-fit:contain;image-rendering:pixelated" alt="">` : `<span class="${c.css || ''}" style="font-size:2rem">🏅</span>`)
     : c.type === 'profile_set' ? `<div class="sp-swatch-set"><div class="swatch" style="${bgSt(c)}"></div><b>Set</b></div>`
     : `<div class="swatch ${c.css}" style="${bgSt(c)}"></div>`;
 
@@ -378,14 +378,16 @@
 
   function stageHtml() {
     const u = {...baseU(), frame_id: pickT('frame') || '', name_id: pickT('name_effect') || ''}, l = curLv();
-    const _bc = COS.get(ST.try.badge), _br = _bc && window.RankEngine && window.RankEngine.byId ? window.RankEngine.byId(_bc.rank_id) : null;
-    const title = _br ? _br.title : rankOf(l)[1]; const rKey = _br ? _br.key : rankKey(l);
-    if (ST.view === 'chat') return `<div class="sp-chat" aria-label="Vista previa en el chat"><div class="cl"><small>12:34</small>${sprite(rKey, 18)}<b>${nameHtml(u)}</b><span>:</span><span style="font-weight:600">¡Qué buen directo, vamos!</span></div><div class="cl"><small>12:34</small><b style="color:var(--tan)">viewer123</b><span>:</span><span style="font-weight:600">jajaja GG</span></div></div>`;
+    const title = rankOf(l)[1]; const rKey = rankKey(l);
+    const bTry = COS.get(ST.try.badge);
+    const bUrl = bTry ? bTry.url : (wallet?.equipped?.badge && COS.get(wallet.equipped.badge)?.url) || '';
+    const bBadge = bUrl ? `<img src="${esc(bUrl)}" width="28" height="28" style="object-fit:contain;image-rendering:pixelated;vertical-align:-6px;margin-right:.3rem" alt="">` : '';
+    if (ST.view === 'chat') return `<div class="sp-chat" aria-label="Vista previa en el chat"><div class="cl"><small>12:34</small>${sprite(rKey, 18)}${bBadge}<b>${nameHtml(u)}</b><span>:</span><span style="font-weight:600">¡Qué buen directo, vamos!</span></div><div class="cl"><small>12:34</small><b style="color:var(--tan)">viewer123</b><span>:</span><span style="font-weight:600">jajaja GG</span></div></div>`;
     const xp = ST.tryUser?.xp ?? wallet?.xp ?? 1234;
     if (ST.view === 'rank') return `<div class="sp-pod" aria-label="Vista previa del podio">${avatarF(u, 72)}<span class="nm" style="font-family:var(--display);font-size:1.2rem">${nameHtml(u)}</span><span class="cost">${nf(xp)} XP</span></div>
-      <div class="row" style="padding:.4rem .2rem"><span class="rk">1</span>${avatarF(u, 40)}<span class="info"><b>${nameHtml(u)}<span class="lvl">Nv. ${l}</span></b><small class="rk2">${sprite(rKey, 14)}<span>${esc(title)} · ahora mismo</span></small></span><span class="total">${nf(xp)} XP</span></div>`;
+      <div class="row" style="padding:.4rem .2rem"><span class="rk">1</span>${avatarF(u, 40)}<span class="info"><b>${nameHtml(u)}<span class="lvl">Nv. ${l}</span></b><small class="rk2">${sprite(rKey, 14)}${bBadge}<span>${esc(title)} · ahora mismo</span></small></span><span class="total">${nf(xp)} XP</span></div>`;
     const bg = bgOn ? COS.get(pickT('background')) : null, cls = bg ? bg.css + (bg.url ? ' pb-img' + (bg.meta?.border ? ' pb-own' : '') : '') : '', st = bg?.url ? ` style="--pbimg:url('${esc(bg.url)}');--pbdim:${bg.meta?.dim ?? .15}"` : '';
-    const card = `<div class="card sp-mini ${cls}" data-piece="card_presentes"${st}><div class="mh">${avatarF(u, 64)}<div><h2>${nameHtml(u)}</h2><p>@${esc(u.username)} · Nv. ${l}</p></div></div><div class="rankrow">${sprite(rKey, 28)}<b>${esc(title)}</b></div><div class="pair"><div><span>XP total</span><b>${nf(xp)}</b></div><div><span>Puesto en XP</span><b>#1</b></div></div></div>`;
+    const card = `<div class="card sp-mini ${cls}" data-piece="card_presentes"${st}><div class="mh">${avatarF(u, 64)}<div><h2>${nameHtml(u)}</h2><p>@${esc(u.username)} · Nv. ${l}</p></div></div><div class="rankrow">${sprite(rKey, 28)}${bBadge}<b>${esc(title)}</b></div><div class="pair"><div><span>XP total</span><b>${nf(xp)}</b></div><div><span>Puesto en XP</span><b>#1</b></div></div></div>`;
     const set = setOf({equipped: {profile_set: pickT('profile_set')}});
     if (!set) return card;
     const sv = setVars(set.meta), img = set.url ? `url("${set.url}")` : '';
@@ -402,7 +404,7 @@
     p.classList.toggle('sp-paused', ST.pause);
     const triedChips = SLOTS.map(k => { const c = COS.get(ST.try[k]); return `<div class="sp-trychip"><span><small>${TL[k]}</small><b>${c ? esc(c.name) : 'Sin probar'}</b></span>${c ? `<button type="button" data-pv="rm" data-type="${k}" data-k="rm-${k}" aria-label="Quitar prueba de ${TL[k]}">&times;</button>` : ''}</div>`; }).join('');
     const eqRows = SLOTS.map(t2 => {
-      const eqKey = t2 === 'badge' ? 'rank' : t2, c = wallet && COS.get(wallet.equipped?.[eqKey]);
+      const c = wallet && COS.get(wallet.equipped?.[t2]);
       return `<div class="sp-eqrow"><span class="sp-eq-ic">${c ? tile(c, wallet) : ''}</span><span class="sp-eq-copy"><small>${TL[t2]}</small><b>${c ? esc(c.name) : 'Ninguno'}</b></span>${c ? `<button type="button" data-act="unequip" data-type="${t2}" data-k="unequip-${t2}" aria-label="Quitar ${TL[t2]}">&times;</button>` : ''}</div>`;
     }).join('');
     const walletDetail = wallet

@@ -46,8 +46,16 @@
     </div></div>`;
   }
 
+  function badgeThumb(c, size){
+    if(!c) return '';
+    if(c.url) return `<img src="${esc(c.url)}" width="${size}" height="${size}" style="object-fit:contain;image-rendering:pixelated" alt="">`;
+    if(c.css) return `<span class="${esc(c.css)}" style="font-size:${Math.round(size*.8)}px;line-height:1">🏅</span>`;
+    return `<span style="font-size:${Math.round(size*.8)}px;line-height:1">🏅</span>`;
+  }
   function previewHtml(){
     const e = eqOf(), u = {...wallet, frame_id: e.frame || '', name_id: e.name_effect || ''}, d = shownDef(), lvl = wallet.level ?? 0, set = setOf(wallet);
+    const b = e.badge ? COS.get(e.badge) : null;
+    const bSmall = b ? badgeThumb(b, 22) : '';
     return `<div class="mp-prev-stack" aria-label="Vista previa de tu perfil">
       <div id="mpSet"><div class="mp-mini-label">Set de perfil</div>
         <div class="mp-pv-card"><div style="display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap">
@@ -56,11 +64,11 @@
         </div></div></div>
       <div><div class="mp-mini-label">Perfil</div>
         <div class="mp-pv-card"><div class="mh">${avatarF(u, 64)}<div class="mh-info"><b class="mp-pv-name">${nameHtml(u)}</b><p>@${esc(u.username)} · Nv. ${lvl}</p></div></div>
-          <div class="rankrow" style="margin:0">${sprite(d.key, 28)}<b>${esc(d.title)}</b></div></div></div>
+          <div class="rankrow" style="margin:0">${sprite(d.key, 28)}${bSmall}<b>${esc(d.title)}</b></div></div></div>
       <div><div class="mp-mini-label">Chat</div>
-        <div class="mp-chat" aria-label="Así se ve en el chat"><small>12:34</small>${sprite(d.key, 18)}<b>${nameHtml(u)}</b><span>:</span><span style="font-weight:600">¡Hola a todos!</span></div></div>
+        <div class="mp-chat" aria-label="Así se ve en el chat"><small>12:34</small>${sprite(d.key, 18)}${bSmall}<b>${nameHtml(u)}</b><span>:</span><span style="font-weight:600">¡Hola a todos!</span></div></div>
       <div><div class="mp-mini-label">Ranking</div>
-        <div class="row" style="padding:.35rem .2rem 0"><span class="rk">1</span>${avatarF(u, 40)}<span class="info"><b>${nameHtml(u)}<span class="lvl">Nv. ${lvl}</span></b><small class="rk2">${sprite(d.key, 14)}<span>${esc(d.title)}</span></small></span></div></div>
+        <div class="row" style="padding:.35rem .2rem 0"><span class="rk">1</span>${avatarF(u, 40)}<span class="info"><b>${nameHtml(u)}<span class="lvl">Nv. ${lvl}</span></b><small class="rk2">${sprite(d.key, 14)}${bSmall}<span>${esc(d.title)}</span></small></span></div></div>
     </div>`;
   }
 
@@ -68,8 +76,10 @@
     const e = eqOf(), own = [...COS.values()].filter(c => c.type === type && wallet.owned?.includes(c.id));
     const none = `<button type="button" class="mp-it mp-none ${e[type] ? '' : 'on'}" data-mp="unequip" data-type="${type}" aria-pressed="${!e[type]}"><span class="mp-vis">—</span><span class="n">Ninguno</span></button>`;
     const body = own.map(c => {
-      const on = e[type] === c.id, v = type === 'frame' ? avatarF({...wallet, frame_id: c.id}, 48)
-        : `<span style="font-size:1.1rem;font-family:var(--display);font-weight:700">${nameHtml({...wallet, name_id: c.id})}</span>`;
+      const on = e[type] === c.id;
+      const v = type === 'frame' ? avatarF({...wallet, frame_id: c.id}, 48)
+        : type === 'name_effect' ? `<span style="font-size:1.1rem;font-family:var(--display);font-weight:700">${nameHtml({...wallet, name_id: c.id})}</span>`
+        : badgeThumb(c, 48);
       return `<button type="button" class="mp-it ${on ? 'on' : ''}" data-mp="equip" data-id="${esc(c.id)}" aria-pressed="${on}" aria-label="${esc(c.name)}${on ? ', en uso' : ''}"><span class="mp-vis">${v}</span><span class="n" title="${esc(c.name)}">${esc(c.name)}</span></button>`;
     }).join('');
     const empty = own.length ? '' : `<div class="mp-empty"><p class="mp-hint" style="margin:0">Todavía no tenés ${label.toLowerCase()}.</p><a class="btn ghost" href="/tienda">Ver en la tienda</a></div>`;
@@ -155,6 +165,7 @@
             <div class="mp-form" style="margin-top:.55rem">
               ${tiles('frame', 'Marco de avatar', 'Rodea tu foto en el ranking, el chat y tu perfil.')}
               ${tiles('name_effect', 'Efecto de nombre', 'Cambia cómo se ve tu nombre donde apareces.')}
+              ${tiles('badge', 'Insignia de tienda', 'Una insignia cosmética que compraste. Se puede usar sin requisito de nivel.')}
             </div>
           </section>
           ${privacy()}
@@ -162,7 +173,7 @@
       </div>`;
   }
 
-  const eqCount = () => wallet ? ['frame', 'name_effect', 'profile_set', 'badge'].filter(t => eqOf()[t === 'badge' ? 'rank' : t]).length : 0;
+  const eqCount = () => wallet ? ['frame', 'name_effect', 'profile_set', 'badge'].filter(t => eqOf()[t]).length : 0;
 
   async function savePS(patch){
     if(busy || !wallet) return; setBusy(true);
