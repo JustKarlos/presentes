@@ -732,49 +732,71 @@
       return { cx, cy };
     }
 
-    function burst(power) {
-      const { cx, cy } = origin();
-      const count = power ? 34 : 22;
+    function burst(power, opts) {
+      const o = opts || {};
+      const { cx, cy } = (typeof o.x === 'number' && typeof o.y === 'number') ? { cx: o.x, cy: o.y } : origin();
+      const count = o.count || (power ? 90 : 48);
       for (let i = 0; i < count; i++) {
         const p = document.createElement('span');
-        p.className = 'aw-spark';
-        const size = 5 + Math.random() * 8;
+        p.className = 'aw-spark' + (Math.random() > 0.72 ? ' is-big' : '');
+        const size = (power ? 6 : 4) + Math.random() * (power ? 12 : 9);
         p.style.width = size + 'px';
-        p.style.height = size + 'px';
+        p.style.height = (Math.random() > 0.82 ? size * 2.2 : size) + 'px';
         p.style.left = cx + 'px';
         p.style.top = cy + 'px';
         p.style.background = colors[(Math.random() * colors.length) | 0];
+        if (Math.random() > 0.82) p.style.borderRadius = '2px';
         root.appendChild(p);
 
         const angle = Math.random() * Math.PI * 2;
-        const dist = (power ? 90 : 55) + Math.random() * (power ? 180 : 140);
+        const dist = (power ? 140 : 80) + Math.random() * (power ? 320 : 220);
         const dx = Math.cos(angle) * dist;
-        const dy = Math.sin(angle) * dist + 50;
-        const dur = 900 + Math.random() * 900;
+        const dy = Math.sin(angle) * dist + (60 + Math.random() * 80);
+        const dur = (power ? 1100 : 900) + Math.random() * 1200;
+        const spin = (Math.random() - 0.5) * 260;
         const anim = p.animate([
-          { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 },
-          { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0.2)`, opacity: 0 }
-        ], { duration: dur, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
+          { transform: 'translate(-50%,-50%) scale(1) rotate(0deg)', opacity: 1 },
+          { transform: `translate(calc(-50% + ${dx * 0.7}px), calc(-50% + ${dy * 0.55}px)) scale(0.9) rotate(${spin * 0.4}deg)`, opacity: 0.95, offset: 0.55 },
+          { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0.15) rotate(${spin}deg)`, opacity: 0 }
+        ], { duration: dur, easing: 'cubic-bezier(.16,.84,.24,1)', fill: 'forwards' });
         anim.onfinish = () => p.remove();
       }
     }
 
-    // celebración inicial fuerte
-    burst(true);
-    setTimeout(() => burst(true), 350);
-    setTimeout(() => burst(false), 800);
-    setTimeout(() => burst(true), 1300);
+    function megaBurst() {
+      const w = window.innerWidth || 1200;
+      const h = window.innerHeight || 800;
+      const x = w * (0.15 + Math.random() * 0.7);
+      const y = h * (0.12 + Math.random() * 0.28);
+      burst(true, { x, y, count: 110 });
+    }
 
-    // luego sigue de forma permanente pero suave mientras la página esté visible
+    // celebración inicial exagerada
+    burst(true, { count: 120 });
+    setTimeout(() => { burst(true); megaBurst(); }, 180);
+    setTimeout(() => { burst(true); burst(false); }, 420);
+    setTimeout(() => { megaBurst(); burst(true); }, 760);
+    setTimeout(() => { burst(true, { count: 100 }); }, 1150);
+    setTimeout(() => { burst(false); burst(false); }, 1500);
+
+    // luego sigue permanente, más intenso
+    let tick = 0;
     const loop = () => {
-      if (document.visibilityState !== 'hidden') burst(false);
-      fireworksTimer = setTimeout(loop, 1800);
+      if (document.visibilityState !== 'hidden') {
+        tick += 1;
+        burst(tick % 3 === 0, { count: tick % 3 === 0 ? 80 : 44 });
+        if (tick % 4 === 0) megaBurst();
+      }
+      fireworksTimer = setTimeout(loop, 950);
     };
-    fireworksTimer = setTimeout(loop, 2200);
+    fireworksTimer = setTimeout(loop, 1400);
 
     document.addEventListener('visibilitychange', () => {
-      // al volver a la pestaña, una pequeña ráfaga
-      if (document.visibilityState === 'visible' && fireworksDone) burst(false);
+      // al volver a la pestaña, ráfaga grande
+      if (document.visibilityState === 'visible' && fireworksDone) {
+        burst(true, { count: 90 });
+        setTimeout(() => burst(false), 180);
+      }
     });
   }
 
