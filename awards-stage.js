@@ -123,8 +123,9 @@
   }
 
   function updatePlaqueStates() {
+    const win = hasWinner();
     for (const [id, el] of plaques) {
-      const selected = API.selectedId === id;
+      const selected = !win && API.selectedId === id;
       const voted = API.votedId === id;
       el.classList.toggle('is-selected', selected);
       el.classList.toggle('is-voted', voted);
@@ -335,14 +336,17 @@
   /* ---------- escena ---------- */
 
   function materialFor(item, selected) {
-    if (item.result && item.result.winner) return selected ? winnerSelectedMats : winnerMats;
-    return selected ? selectedMat : crateMat;
+    const win = hasWinner();
+    // En revelado no usamos el estado "seleccionado" amarillo: ganador limpio.
+    if (item.result && item.result.winner) return (win ? winnerMats : (selected ? winnerSelectedMats : winnerMats));
+    return (!win && selected) ? selectedMat : crateMat;
   }
 
   function applyMaterials() {
     if (!API.mounted) return;
+    const win = hasWinner();
     for (const c of crates.values()) {
-      const selected = c.item.id === API.selectedId;
+      const selected = !win && c.item.id === API.selectedId;
       c.mesh.material = materialFor(c.item, selected);
     }
   }
@@ -402,25 +406,17 @@
     const BASE = 0.5;                                   // la caja apoya en el piso (y = 0)
     const winner = items[0] && items[0].result && items[0].result.winner;
 
-    // REVELADO: una sola caja (ganador) al frente/centro, grande foco.
-    // El resto se manda bien al fondo y abajo; si no se ven, no importa.
+    // REVELADO: podio limpio. Ganador al frente; 2.º/3.º visibles atrás a los lados.
+    // El resto se oculta para no ensuciar la escena.
     if (winner) {
-      out.push({ x: 0, y: BASE + 0.1, z: 1.35, rotY: 0, support: false, hero: true });
+      out.push({ x: 0, y: BASE + 0.08, z: 1.0, rotY: 0, support: false, hero: true });
+      const podium = [
+        { x: -2.05, y: BASE, z: -0.55, rotY: -0.12, support: false, secondary: true },
+        { x: 2.05, y: BASE, z: -0.55, rotY: 0.12, support: false, secondary: true },
+      ];
       for (let i = 1; i < n; i++) {
-        const k = i - 1;
-        const cols = 4;
-        const row = Math.floor(k / cols);
-        const col = k % cols;
-        const inRow = Math.min(cols, (n - 1) - row * cols);
-        const t = inRow === 1 ? 0 : (col / (inRow - 1)) * 2 - 1;
-        out.push({
-          x: t * (1.2 + inRow * 0.45),
-          y: BASE - 0.35 - row * 0.25,
-          z: -3.8 - row * 1.2 - Math.abs(t) * 0.15,
-          rotY: -t * 0.04,
-          support: false,
-          ghost: true,
-        });
+        if (i <= 2) out.push(podium[i - 1]);
+        else out.push({ x: 0, y: BASE - 2, z: -8, rotY: 0, support: false, ghost: true, hidden: true });
       }
       return out;
     }
@@ -564,9 +560,10 @@
     const win = hasWinner();
     const focusId = (!win && API.selectedId) ? String(API.selectedId) : null;
     for (const c of crates.values()) {
-      const selected = c.item.id === API.selectedId;
+      const selected = !win && c.item.id === API.selectedId;
       const isWinner = !!(c.item.result && c.item.result.winner);
       const ghost = !!c.base.ghost;
+      const secondary = !!c.base.secondary;
       const focusSel = focusId && c.item.id === focusId;
       const focusDim = focusId && c.item.id !== focusId;
       // Foco sutil: avanza poco y no tapa a los de atrás.
@@ -574,10 +571,12 @@
       const y = c.base.y + (focusSel ? 0.06 : (focusDim ? -0.03 : 0)) + (selected ? 0.04 : 0);
       c.mesh.position.set(c.base.x, y, z);
       c.mesh.rotation.set(0, c.base.rotY, 0);
-      const baseS = isWinner ? 1.28 : (ghost ? 0.78 : 1);
+      c.mesh.visible = !c.base.hidden;
+      const baseS = isWinner ? 1.28 : (secondary ? 0.95 : (ghost ? 0.78 : 1));
       const focusS = focusSel ? 1.06 : (focusDim ? 0.96 : 1);
       c.mesh.scale.setScalar(baseS * focusS * (selected && !isWinner ? 1.02 : 1));
       if (c.support) {
+        c.support.visible = !c.base.hidden;
         c.support.position.set(c.base.x, y - 1, z);
         c.support.rotation.set(0, c.base.rotY, 0);
       }
@@ -594,14 +593,15 @@
     const k = Math.min(1, dt * 6);
 
     for (const c of crates.values()) {
-      const selected = c.item.id === API.selectedId;
-      const hovered = hoverId === c.item.id;
+      const selected = !win && c.item.id === API.selectedId;
+      const hovered = !win && hoverId === c.item.id;
       const isWinner = !!(c.item.result && c.item.result.winner);
       const ghost = !!c.base.ghost;
+      const secondary = !!c.base.secondary;
       const focusSel = focusId && c.item.id === focusId;
       const focusDim = focusId && c.item.id !== focusId;
 
-      const targetLift = selected ? 0.13 : (hovered ? 0.055 : 0);
+      const targetLift = (selected ? 0.13 : (hovered ? 0.055 : 0));
       c.lift += (targetLift - c.lift) * Math.min(1, dt * 14);
 
       const t = easeOut(clamp01((now - c.introStart) / 780));
@@ -625,17 +625,18 @@
       c._focusZ = (c._focusZ == null ? targetZ : c._focusZ + (targetZ - c._focusZ) * k);
       c._focusY = (c._focusY == null ? targetY : c._focusY + (targetY - c._focusY) * k);
 
-      const bob = (selected || isWinner) ? Math.sin(now / 520) * 0.03 * t : 0;
+      const bob = (!win && (selected || isWinner)) ? Math.sin(now / 520) * 0.03 * t : 0;
       const y = c._focusY + (1 - t) * 3.4 + c.lift + bob + jump;
       c.mesh.position.set(c.base.x, y, c._focusZ);
       c.mesh.rotation.set((1 - t) * 0.14, c.base.rotY + (1 - t) * -0.22, (1 - t) * 0.07);
+      c.mesh.visible = !c.base.hidden;
       if (c.support) {
         c.support.position.set(c.base.x, y - 1, c._focusZ);
         c.support.rotation.copy(c.mesh.rotation);
-        c.support.visible = t > 0.02;
+        c.support.visible = !c.base.hidden && t > 0.02;
       }
 
-      const baseS = isWinner ? 1.28 : (ghost ? 0.78 : 1);
+      const baseS = isWinner ? 1.28 : (secondary ? 0.95 : (ghost ? 0.78 : 1));
       const focusS = focusSel ? 1.06 : (focusDim ? 0.96 : 1);
       const targetS = baseS * focusS * (selected && !isWinner ? 1.02 : (hovered && !ghost ? 1.02 : 1));
       c._focusS = (c._focusS == null ? targetS : c._focusS + (targetS - c._focusS) * k);
@@ -712,24 +713,25 @@
       const isWinner = !!(c.item.result && c.item.result.winner);
       const selected = !hasWinner && API.selectedId === c.item.id;
       const ghost = !!c.base.ghost;
+      const secondary = !!c.base.secondary;
       // Un poco más arriba de la tapa para no pisar la madera.
-      const topOffset = 0.52 * (c.mesh.scale ? c.mesh.scale.y : 1) + 0.28;
+      const topOffset = 0.52 * (c.mesh.scale ? c.mesh.scale.y : 1) + (isWinner ? 0.34 : 0.28);
       v.set(c.mesh.position.x, c.mesh.position.y + topOffset, c.mesh.position.z).project(camera);
       let x = (v.x * 0.5 + 0.5) * w;
       let y = (-v.y * 0.5 + 0.5) * h;
-      const halfW = ((el._w || 120) * (selected ? 1 : 0.88)) / 2;
-      const plaqueH = (el._h || 60) * (selected ? 1 : 0.88);
+      const sc = isWinner ? 1.25 : (selected ? 1 : (secondary ? 0.96 : 0.88));
+      const halfW = ((el._w || 120) * sc) / 2;
+      const plaqueH = (el._h || 60) * sc;
       x = Math.max(halfW + 6, Math.min(w - halfW - 6, x));
-      if (y - plaqueH < 8) y = plaqueH + 8;          // nunca recorta la placa ganadora
+      if (y - plaqueH < 8) y = plaqueH + 8;
       if (y > h + 40) y = h + 40;
       const onScreen = v.z < 1 && y > -6 && y < h + 70;
-      const hideForWinnerFocus = hasWinner && !isWinner; // revelar: foco solo en ganador
+      const hide = !!c.base.hidden;
       const fade = ghost ? 0.18 : 1;
-      const sc = selected ? 1 : 0.88;
       el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%) scale(${sc})`;
-      el.style.opacity = (!hideForWinnerFocus && onScreen && c.introT > 0.06) ? String(fade) : '0';
-      el.style.zIndex = selected ? '500' : String(100 + Math.round(c.mesh.position.z * 10));
-      el.style.pointerEvents = hideForWinnerFocus ? 'none' : '';
+      el.style.opacity = (!hide && onScreen && c.introT > 0.06) ? String(fade) : '0';
+      el.style.zIndex = (isWinner || selected) ? '500' : String(100 + Math.round(c.mesh.position.z * 10));
+      el.style.pointerEvents = hide ? 'none' : '';
     }
   }
 

@@ -362,14 +362,16 @@
     const many = state.items.length > 4;
     picks.hidden = false;
     picks.classList.toggle('is-wheel', many);
+    const title = state.revealed ? 'Resultados finales' : (many ? 'Elegí tu nominado' : 'Nominados');
+    const hint = state.revealed ? 'Posiciones y porcentajes' : (many ? 'Deslizá para ver todos' : '');
     picks.innerHTML = `
       <div class="aw-picker-head">
-        <span class="aw-picker-title">${many ? 'Elegí tu nominado' : 'Nominados'}</span>
-        <span class="aw-picker-hint">${many ? 'Deslizá para ver todos' : ''}</span>
+        <span class="aw-picker-title">${title}</span>
+        <span class="aw-picker-hint">${hint}</span>
       </div>
       <div class="aw-picker-strip" role="listbox" aria-label="Nominados">
         ${state.items.map((item) => {
-          const isSelected = state.selectedId === item.id;
+          const isSelected = !state.revealed && state.selectedId === item.id;
           const isVoted = state.votedId === item.id;
           const isWinner = state.revealed && item.result && item.result.winner;
           const cls = ['aw-pick', isSelected ? 'is-selected' : '', isVoted ? 'is-voted' : '', isWinner ? 'is-winner' : ''].filter(Boolean).join(' ');
@@ -393,7 +395,7 @@
     if (!picks || picks.hidden) return;
     picks.querySelectorAll('.aw-pick').forEach(btn => {
       const id = btn.getAttribute('data-id');
-      const on = id === state.selectedId;
+      const on = !state.revealed && id === state.selectedId;
       const isVoted = state.votedId === id;
       const isWinner = state.revealed && state.items.find(i => i.id === id)?.result?.winner;
       btn.classList.toggle('is-selected', on);

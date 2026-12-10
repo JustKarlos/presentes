@@ -135,8 +135,8 @@
   background:rgba(15,18,24,.96);
 }
 .aw-plaque.is-winner{
-  border-color:#d4af37;
-  box-shadow:0 0 0 1px rgba(212,175,55,.7),0 0 30px rgba(255,194,26,.22),0 18px 36px rgba(0,0,0,.58);
+  border-color:#f5c518;
+  box-shadow:0 0 0 1px rgba(245,197,24,.75),0 0 25px rgba(245,197,24,.4),0 18px 36px rgba(0,0,0,.58);
   background:rgba(22,24,28,.96);
 }
 .aw-plq-ava{display:grid;place-items:center;line-height:0;min-height:48px}
