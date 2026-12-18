@@ -229,15 +229,77 @@
   function ytId(url) {
     try {
       const u = new URL(url);
-      if (u.hostname === 'youtu.be') return u.pathname.slice(1) || '';
-      if (u.hostname.endsWith('youtube.com')) return u.searchParams.get('v') || '';
+      const host = u.hostname.replace(/^www\./, '');
+      if (host === 'youtu.be') return (u.pathname.slice(1).split('/')[0] || '').trim();
+      if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'music.youtube.com') {
+        if (u.pathname === '/watch') return (u.searchParams.get('v') || '').trim();
+        const m = u.pathname.match(/^\/(?:shorts|embed|live)\/([^/?#]+)/);
+        if (m) return m[1].trim();
+      }
     } catch {}
     return '';
+  }
+
+  function ytEmbedUrl(id) {
+    return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0&modestbranding=1&playsinline=1`;
+  }
+
+  function kickClipId(url) {
+    try {
+      const u = new URL(url);
+      const host = u.hostname.replace(/^www\./, '');
+      if (host !== 'kick.com') return null;
+      // https://kick.com/{channel}/clips/{clip_id}
+      let m = u.pathname.match(/^\/([^/]+)\/clips\/(clip_[A-Za-z0-9]+)/);
+      if (m) return { clipId: m[2], channel: m[1].toLowerCase() };
+      // https://kick.com/{channel}?clip={clip_id}
+      const q = (u.searchParams.get('clip') || '').trim();
+      if (q && /^clip_[A-Za-z0-9]+$/.test(q)) {
+        const ch = (u.pathname.match(/^\/([^/]+)\/?$/) || [])[1] || '';
+        return { clipId: q, channel: ch.toLowerCase() };
+      }
+    } catch {}
+    return null;
   }
 
   function mediaThumb(url) {
     const id = ytId(url);
     return id ? `https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg` : '';
+  }
+
+  // Describe cómo reproducir un link de media. Nunca inventa iframes de Kick.
+  function mediaInfo(url) {
+    const clean = safeUrl(url);
+    if (!clean) return { type: 'none', openUrl: '' };
+
+    const yid = ytId(clean);
+    if (yid) {
+      return {
+        type: 'youtube',
+        id: yid,
+        openUrl: clean,
+        embedUrl: ytEmbedUrl(yid),
+        thumb: `https://i.ytimg.com/vi/${encodeURIComponent(yid)}/hqdefault.jpg`,
+        label: 'YouTube',
+      };
+    }
+
+    const kick = kickClipId(clean);
+    if (kick) {
+      const channel = kick.channel || 'clip';
+      return {
+        type: 'kick',
+        clipId: kick.clipId,
+        channel,
+        openUrl: `https://kick.com/${encodeURIComponent(channel)}/clips/${encodeURIComponent(kick.clipId)}`,
+        apiUrl: `https://kick.com/api/v2/clips/${encodeURIComponent(kick.clipId)}`,
+        embedUrl: '',
+        thumb: '',
+        label: 'Kick',
+      };
+    }
+
+    return { type: 'link', openUrl: clean, embedUrl: '', thumb: mediaThumb(clean), label: 'enlace' };
   }
 
   function pctLabel(pct) {
@@ -261,7 +323,9 @@
     loadMyVotes,
     safeUrl,
     ytId,
+    kickClipId,
     mediaThumb,
+    mediaInfo,
     pctLabel,
   };
 })();

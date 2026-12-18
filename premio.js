@@ -77,20 +77,23 @@
   function mediaItem(n, cat) {
     const url = Awards.safeUrl(n.link_url);
     const image = Awards.safeUrl(n.image_url);
-    const thumb = image || Awards.mediaThumb(url);
+    const info = Awards.mediaInfo ? Awards.mediaInfo(url) : { type: url ? 'link' : 'none', openUrl: url, embedUrl: '', thumb: Awards.mediaThumb(url), label: '' };
+    const thumb = image || info.thumb || Awards.mediaThumb(url);
     const label = String(n.label || '').trim() || 'Clip de la comunidad';
+    const provider = info.type === 'youtube' ? 'YouTube' : (info.type === 'kick' ? 'Kick' : (hostLabel(url) || ''));
     return {
       id: n.id,
       kind: 'media',
       label,
       name: label,
       nameHtml: esc(label),
-      sub: 'Clip / momento',
+      sub: provider ? `Clip · ${provider}` : 'Clip / momento',
       avatarHtml: thumb
         ? `<img class="aw-plq-thumb" src="${esc(thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
         : '<span class="aw-plq-media" aria-hidden="true">▶</span>',
       thumb,
-      link: url,
+      link: info.openUrl || url,
+      media: info,
       sort: Number(n.sort) || 0,
     };
   }
@@ -426,12 +429,19 @@
       const isVoted = state.votedId === item.id;
       const isSelected = state.selectedId === item.id;
       const isWinner = revealed && item.result && item.result.winner;
+      const canPlay = !!(item.media && (item.media.type === 'youtube' || item.media.type === 'kick'));
       const thumb = item.thumb
         ? `<img class="aw-mcard-img" src="${esc(item.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
         : `<div class="aw-mcard-fallback" aria-hidden="true"><span class="aw-mcard-play">▶</span></div>`;
-      const media = item.link
-        ? `<a class="aw-mcard-media" href="${esc(item.link)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir ${esc(item.label)}">${thumb}<span class="aw-mcard-open">Ver clip ↗</span></a>`
-        : `<div class="aw-mcard-media">${thumb}</div>`;
+      let media;
+      if (canPlay) {
+        const label = item.media.type === 'kick' ? 'Reproducir clip de Kick' : 'Reproducir video';
+        media = `<button type="button" class="aw-mcard-media aw-mcard-playbtn" data-play="${esc(item.id)}" aria-label="${esc(label)}: ${esc(item.label)}">${thumb}<span class="aw-mcard-open">Ver acá <span aria-hidden="true">▶</span></span></button>`;
+      } else if (item.link) {
+        media = `<a class="aw-mcard-media" href="${esc(item.link)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir ${esc(item.label)}">${thumb}<span class="aw-mcard-open">Abrir enlace ↗</span></a>`;
+      } else {
+        media = `<div class="aw-mcard-media">${thumb}</div>`;
+      }
       const score = revealed
         ? `<div class="aw-mcard-result" aria-label="${nf(item.votes)} votos, ${Awards.pctLabel(item.pct)}">
              <div class="aw-mcard-result-top"><span>${nf(item.votes)} ${item.votes === 1 ? 'voto' : 'votos'}</span><b>${esc(Awards.pctLabel(item.pct))}</b></div>
@@ -441,6 +451,9 @@
       const action = selectable
         ? `<button type="button" class="aw-mcard-pick${isSelected ? ' is-selected' : ''}" data-id="${esc(item.id)}" aria-pressed="${isSelected ? 'true' : 'false'}">${isVoted ? 'Tu voto' : isSelected ? 'Elegido' : 'Elegir este'}</button>`
         : (isVoted ? '<span class="aw-nvoted">Tu voto</span>' : '');
+      const openLink = item.link
+        ? `<a class="aw-nlink" href="${esc(item.link)}" target="_blank" rel="noopener noreferrer">${canPlay ? `Abrir en ${esc((item.media && item.media.label) || 'sitio')}` : 'Abrir enlace'}<span aria-hidden="true"> ↗</span></a>`
+        : '';
       const cls = ['aw-mcard', isWinner ? 'is-winner' : '', isVoted ? 'is-voted' : '', isSelected && selectable ? 'is-selected' : ''].filter(Boolean).join(' ');
       return `<article class="${cls}" data-id="${esc(item.id)}">
         ${isWinner ? '<span class="aw-winner-tag">Ganador</span>' : ''}
@@ -448,15 +461,18 @@
         ${media}
         <div class="aw-mcard-body">
           <h3 class="aw-mcard-title">${esc(item.label)}</h3>
-          <p class="aw-mcard-sub">${item.link ? 'Clip / momento de la comunidad' : 'Momento de la comunidad'}</p>
+          <p class="aw-mcard-sub">${esc(item.sub || (item.link ? 'Clip / momento de la comunidad' : 'Momento de la comunidad'))}</p>
           ${score}
-          <div class="aw-mcard-actions">${action}${item.link ? `<a class="aw-nlink" href="${esc(item.link)}" target="_blank" rel="noopener noreferrer">Abrir enlace<span aria-hidden="true"> ↗</span></a>` : ''}</div>
+          <div class="aw-mcard-actions">${action}${openLink}</div>
         </div>
       </article>`;
     }).join('');
 
     container.querySelectorAll('.aw-mcard-pick').forEach(btn => {
       btn.addEventListener('click', () => select(btn.getAttribute('data-id')));
+    });
+    container.querySelectorAll('[data-play]').forEach(btn => {
+      btn.addEventListener('click', () => openMediaViewer(btn.getAttribute('data-play')));
     });
     syncMediaSelection();
   }
@@ -481,6 +497,268 @@
   function stageSelect(event) {
     const id = event && event.detail ? event.detail.id : (typeof event === 'string' ? event : null);
     if (id) select(id);
+  }
+
+  /* ---------- visor de clip (in-page) ---------- */
+
+  const viewer = {
+    root: null,
+    frame: null,
+    title: null,
+    meta: null,
+    ext: null,
+    status: null,
+    lastFocus: null,
+    hls: null,
+    token: 0,
+    hlsPromise: null,
+  };
+
+  function ensureViewer() {
+    if (viewer.root) return viewer;
+    const rootEl = document.createElement('div');
+    rootEl.className = 'aw-viewer';
+    rootEl.id = 'awViewer';
+    rootEl.hidden = true;
+    rootEl.innerHTML = `
+      <div class="aw-viewer-backdrop" data-aw-close="1"></div>
+      <div class="aw-viewer-panel" role="dialog" aria-modal="true" aria-labelledby="awViewerTitle">
+        <div class="aw-viewer-head">
+          <div class="aw-viewer-headcopy">
+            <p class="aw-viewer-kicker">Clip nominado</p>
+            <h2 class="aw-viewer-title" id="awViewerTitle">Clip</h2>
+            <p class="aw-viewer-meta" id="awViewerMeta"></p>
+          </div>
+          <button type="button" class="aw-viewer-close" id="awViewerClose" aria-label="Cerrar reproductor">Cerrar</button>
+        </div>
+        <div class="aw-viewer-frame" id="awViewerFrame">
+          <div class="aw-viewer-status" id="awViewerStatus">Cargando…</div>
+        </div>
+        <div class="aw-viewer-foot">
+          <p class="aw-viewer-note">Se reproduce acá mismo para que no salgas de la página.</p>
+          <a class="aw-nlink" id="awViewerExt" href="#" target="_blank" rel="noopener noreferrer">Abrir original <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>`;
+    document.body.appendChild(rootEl);
+    viewer.root = rootEl;
+    viewer.frame = rootEl.querySelector('#awViewerFrame');
+    viewer.title = rootEl.querySelector('#awViewerTitle');
+    viewer.meta = rootEl.querySelector('#awViewerMeta');
+    viewer.ext = rootEl.querySelector('#awViewerExt');
+    viewer.status = rootEl.querySelector('#awViewerStatus');
+    rootEl.addEventListener('click', (e) => {
+      if (e.target && e.target.closest('[data-aw-close]')) closeMediaViewer();
+    });
+    rootEl.querySelector('#awViewerClose').addEventListener('click', closeMediaViewer);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && viewer.root && !viewer.root.hidden) {
+        e.preventDefault();
+        closeMediaViewer();
+      }
+    });
+    return viewer;
+  }
+
+  function setViewerStatus(text, isErr) {
+    if (!viewer.status) return;
+    viewer.status.textContent = text || '';
+    viewer.status.className = 'aw-viewer-status' + (isErr ? ' err' : '');
+    viewer.status.hidden = !text;
+  }
+
+  function clearViewerFrame() {
+    viewer.token += 1;
+    if (viewer.hls) {
+      try { viewer.hls.destroy(); } catch (_) {}
+      viewer.hls = null;
+    }
+    if (!viewer.frame) return;
+    viewer.frame.querySelectorAll('iframe, video').forEach(node => {
+      try {
+        if (node.tagName === 'VIDEO') { node.pause(); node.removeAttribute('src'); node.load(); }
+        else { node.src = 'about:blank'; }
+      } catch (_) {}
+      node.remove();
+    });
+    setViewerStatus('', false);
+  }
+
+  function closeMediaViewer() {
+    if (!viewer.root || viewer.root.hidden) return;
+    clearViewerFrame();
+    viewer.root.hidden = true;
+    viewer.root.classList.remove('is-open');
+    document.body.classList.remove('aw-modal-open');
+    const focusBack = viewer.lastFocus;
+    viewer.lastFocus = null;
+    if (focusBack && typeof focusBack.focus === 'function') {
+      try { focusBack.focus({ preventScroll: true }); } catch (_) { focusBack.focus(); }
+    }
+  }
+
+  function openViewerShell(item) {
+    ensureViewer();
+    viewer.lastFocus = document.activeElement;
+    viewer.title.textContent = item.label || 'Clip';
+    const provider = (item.media && item.media.label) || 'Clip';
+    viewer.meta.textContent = item.sub || provider;
+    viewer.ext.href = (item.media && item.media.openUrl) || item.link || '#';
+    viewer.ext.innerHTML = `Abrir en ${esc(provider)} <span aria-hidden="true">↗</span>`;
+    viewer.root.hidden = false;
+    viewer.root.classList.add('is-open');
+    document.body.classList.add('aw-modal-open');
+    const closeBtn = viewer.root.querySelector('#awViewerClose');
+    if (closeBtn) closeBtn.focus({ preventScroll: true });
+  }
+
+  function showViewerError(msg, openUrl, label) {
+    setViewerStatus('', false);
+    if (!viewer.frame) return;
+    const box = document.createElement('div');
+    box.className = 'aw-viewer-fallback';
+    const safe = Awards.safeUrl(openUrl);
+    box.innerHTML = `<p class="aw-viewer-fallback-msg">${esc(msg || 'No se pudo cargar el clip acá.')}</p>`
+      + (safe ? `<a class="btn" href="${esc(safe)}" target="_blank" rel="noopener noreferrer">Abrir en ${esc(label || 'sitio')} ↗</a>` : '');
+    // remove previous fallback
+    const old = viewer.frame.querySelector('.aw-viewer-fallback');
+    if (old) old.remove();
+    viewer.frame.appendChild(box);
+  }
+
+  function loadHlsJs() {
+    if (window.Hls) return Promise.resolve(window.Hls);
+    if (viewer.hlsPromise) return viewer.hlsPromise;
+    viewer.hlsPromise = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.5.18/dist/hls.min.js';
+      s.async = true;
+      s.onload = () => resolve(window.Hls);
+      s.onerror = () => reject(new Error('hls-load'));
+      document.head.appendChild(s);
+    }).catch(err => { viewer.hlsPromise = null; throw err; });
+    return viewer.hlsPromise;
+  }
+
+  function attachHlsVideo(video, src, token) {
+    // Safari/iOS reproducen HLS nativo.
+    const canNative = video.canPlayType('application/vnd.apple.mpegurl');
+    if (canNative) {
+      video.src = src;
+      video.play().catch(() => {});
+      return Promise.resolve();
+    }
+    return loadHlsJs().then(Hls => {
+      if (token !== viewer.token) return;
+      if (!Hls || !Hls.isSupported()) throw new Error('hls-unsupported');
+      const hls = new Hls({ maxBufferLength: 20, enableWorker: true });
+      viewer.hls = hls;
+      hls.loadSource(src);
+      hls.attachMedia(video);
+      hls.on(Hls.Events.MANIFEST_PARSED, () => { video.play().catch(() => {}); });
+      hls.on(Hls.Events.ERROR, (_, data) => {
+        if (!data || !data.fatal || token !== viewer.token) return;
+        try { hls.destroy(); } catch (_) {}
+        if (viewer.hls === hls) viewer.hls = null;
+        showViewerError('No se pudo reproducir este clip acá.', viewer.ext ? viewer.ext.href : '', 'Kick');
+      });
+    });
+  }
+
+  async function playKickClip(item, token) {
+    const info = item.media || {};
+    setViewerStatus('Cargando clip de Kick…');
+    let data;
+    try {
+      const res = await fetch(info.apiUrl, { headers: { 'Accept': 'application/json' } });
+      if (!res.ok) throw new Error('http-' + res.status);
+      data = await res.json();
+    } catch (e) {
+      if (token !== viewer.token) return;
+      setViewerStatus('', false);
+      showViewerError('No se pudo cargar el clip de Kick acá (la API no respondió).', info.openUrl, 'Kick');
+      return;
+    }
+    if (token !== viewer.token) return;
+    const clip = (data && data.clip) || {};
+    const src = Awards.safeUrl(clip.video_url || clip.clip_url || '');
+    const poster = Awards.safeUrl(clip.thumbnail_url || '') || item.thumb || '';
+    if (clip.title && viewer.title) viewer.title.textContent = String(clip.title);
+    const channel = (clip.channel && (clip.channel.slug || clip.channel.username)) || info.channel || '';
+    if (viewer.meta) {
+      const bits = ['Kick'];
+      if (channel) bits.push('@' + channel);
+      if (clip.duration) bits.push(Math.max(1, Math.round(Number(clip.duration))) + 's');
+      viewer.meta.textContent = bits.join(' · ');
+    }
+    if (!src) {
+      setViewerStatus('', false);
+      showViewerError('Este clip no tiene un video reproducible.', info.openUrl, 'Kick');
+      return;
+    }
+    // Refrescar link externo a la URL canónica del clip.
+    if (channel && clip.id && viewer.ext) {
+      viewer.ext.href = `https://kick.com/${encodeURIComponent(channel)}/clips/${encodeURIComponent(clip.id)}`;
+      viewer.ext.innerHTML = `Abrir en Kick <span aria-hidden="true">↗</span>`;
+    }
+
+    const video = document.createElement('video');
+    video.className = 'aw-viewer-video';
+    video.controls = true;
+    video.autoplay = true;
+    video.playsInline = true;
+    video.preload = 'metadata';
+    if (poster) video.poster = poster;
+    video.setAttribute('aria-label', item.label || 'Clip de Kick');
+    viewer.frame.appendChild(video);
+
+    try {
+      if (/\.m3u8(\?|$)/i.test(src)) {
+        await attachHlsVideo(video, src, token);
+      } else {
+        video.src = src;
+        await video.play().catch(() => {});
+      }
+      if (token !== viewer.token) return;
+      setViewerStatus('', false);
+    } catch (e) {
+      if (token !== viewer.token) return;
+      setViewerStatus('', false);
+      showViewerError('No se pudo reproducir este clip acá.', info.openUrl, 'Kick');
+    }
+  }
+
+  function openMediaViewer(id) {
+    const item = state.items.find(i => i.id === String(id));
+    if (!item || !item.media) return;
+    const info = item.media;
+    openViewerShell(item);
+    clearViewerFrame();
+    const token = viewer.token;
+
+    if (info.type === 'youtube' && info.embedUrl) {
+      setViewerStatus('', false);
+      const iframe = document.createElement('iframe');
+      iframe.className = 'aw-viewer-iframe';
+      iframe.src = info.embedUrl;
+      iframe.title = item.label || 'Video de YouTube';
+      iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+      iframe.allowFullscreen = true;
+      iframe.loading = 'eager';
+      iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+      viewer.frame.appendChild(iframe);
+      return;
+    }
+
+    if (info.type === 'kick' && info.clipId) {
+      playKickClip(item, token);
+      return;
+    }
+
+    if (info.openUrl) {
+      // Tipo no embebible: abrir afuera como fallback.
+      closeMediaViewer();
+      window.open(info.openUrl, '_blank', 'noopener,noreferrer');
+    }
   }
 
   /* ---------- dock ---------- */
