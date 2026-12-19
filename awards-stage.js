@@ -411,10 +411,10 @@
     // REVELADO: podio limpio. Ganador al frente; 2.º/3.º visibles atrás a los lados.
     // El resto se oculta para no ensuciar la escena.
     if (winner) {
-      out.push({ x: 0, y: BASE - 0.06, z: 0.62, rotY: 0, support: false, hero: true, scale: 2.2 });
+      out.push({ x: 0, y: BASE + 0.04, z: 0.62, rotY: 0, support: false, hero: true, scale: 2.0 });
       const podium = [
-        { x: -4.0, y: BASE - 0.1, z: -0.68, rotY: -0.07, support: false, secondary: true, scale: 1.7 },
-        { x: 4.0, y: BASE - 0.1, z: -0.68, rotY: 0.07, support: false, secondary: true, scale: 1.7 },
+        { x: -4.0, y: BASE - 0.04, z: -0.68, rotY: -0.07, support: false, secondary: true, scale: 1.7 },
+        { x: 4.0, y: BASE - 0.04, z: -0.68, rotY: 0.07, support: false, secondary: true, scale: 1.7 },
       ];
       for (let i = 1; i < n; i++) {
         if (i <= 2) out.push(podium[i - 1]);
@@ -598,7 +598,7 @@
       c.mesh.position.set(c.base.x, y, z);
       c.mesh.rotation.set(0, c.base.rotY, 0);
       c.mesh.visible = !c.base.hidden;
-      const baseS = isWinner ? 2.2 : (secondary ? 1.7 : (ghost ? 0.78 : 1));
+      const baseS = isWinner ? 2.0 : (secondary ? 1.7 : (ghost ? 0.78 : 1));
       const focusS = focusSel ? 1.06 : (focusDim ? 0.96 : 1);
       c.mesh.scale.setScalar(baseS * focusS * (selected && !isWinner ? 1.02 : 1));
       if (c.support) {
@@ -662,7 +662,7 @@
         c.support.visible = !c.base.hidden && t > 0.02;
       }
 
-      const baseS = isWinner ? 2.2 : (secondary ? 1.7 : (ghost ? 0.78 : 1));
+      const baseS = isWinner ? 2.0 : (secondary ? 1.7 : (ghost ? 0.78 : 1));
       const focusS = focusSel ? 1.06 : (focusDim ? 0.96 : 1);
       const targetS = baseS * focusS * (selected && !isWinner ? 1.02 : (hovered && !ghost ? 1.02 : 1));
       c._focusS = (c._focusS == null ? targetS : c._focusS + (targetS - c._focusS) * k);
