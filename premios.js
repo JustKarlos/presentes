@@ -50,8 +50,8 @@
     root.innerHTML = `
       <div class="aw-hero panel">
         <span class="aw-status draft">Próximamente</span>
-        <img class="aw-hero-sign" src="${esc(Awards.SIGN_GENERAL || '/assets/Awards/COCIAWARDS-SIGN.png')}" alt="Los Coci Awards" loading="eager" decoding="async" onerror="this.hidden=true">
-        <h1 class="aw-title">Los Coci Awards</h1>
+        <img class="aw-hero-sign" src="${esc(Awards.SIGN_GENERAL || '/assets/Awards/COCIAWARDS-SIGN.png')}" alt="Los Coci Awards" loading="eager" decoding="async" onerror="this.hidden=true;this.nextElementSibling.classList.remove('sr')">
+        <h1 class="aw-title sr">Los Coci Awards</h1>
         <p class="aw-lead">Todavía no hay una edición activa. Volvé pronto.</p>
       </div>`;
     root.setAttribute('aria-busy', 'false');
@@ -142,8 +142,8 @@
     root.innerHTML = `
       <div class="aw-hero panel">
         <span class="aw-status ${st.cls}">${esc(st.label)}</span>
-        <img class="aw-hero-sign" src="${esc(Awards.SIGN_GENERAL || '/assets/Awards/COCIAWARDS-SIGN.png')}" alt="${esc(t.title)}" loading="eager" decoding="async" onerror="this.hidden=true">
-        <h1 class="aw-title">${esc(t.title)}${t.year ? ` <span class="aw-year">${esc(t.year)}</span>` : ''}</h1>
+        <img class="aw-hero-sign" src="${esc(Awards.SIGN_GENERAL || '/assets/Awards/COCIAWARDS-SIGN.png')}" alt="${esc(t.title)}" loading="eager" decoding="async" onerror="this.hidden=true;this.nextElementSibling.classList.remove('sr')">
+        <h1 class="aw-title sr">${esc(t.title)}${t.year ? ` <span class="aw-year">${esc(t.year)}</span>` : ''}</h1>
         <p class="aw-lead">${esc(st.lead)}</p>
         ${progressBlock(cats, open, logged)}
         <p id="awMsg" class="aw-msg${state.err ? ' err' : ''}" role="status" aria-live="polite">${esc(state.msg)}</p>

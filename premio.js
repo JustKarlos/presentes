@@ -887,11 +887,22 @@
         sign.src = src;
         sign.alt = cat.name;
         sign.hidden = false;
-        sign.onerror = () => { sign.hidden = true; sign.removeAttribute('src'); };
+        sign.classList.remove('is-missing');
+        if (name) name.classList.add('sr');
+        sign.onerror = () => {
+          // sin sign: se muestra el nombre como cartel de texto (fallback)
+          sign.hidden = true;
+          sign.removeAttribute('src');
+          sign.classList.add('is-missing');
+          if (name) name.classList.remove('sr');
+        };
       } else {
+        // sin sign: se muestra el nombre como cartel de texto (fallback)
         sign.hidden = true;
         sign.removeAttribute('src');
         sign.alt = '';
+        sign.classList.add('is-missing');
+        if (name) name.classList.remove('sr');
       }
     }
     const lead = el('awLead');

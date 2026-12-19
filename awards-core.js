@@ -101,6 +101,8 @@
     'mejor-shippeo': '/assets/Awards/MEJOR_SHIPPEO-SIGN.png',
     'mejor-stream': '/assets/Awards/MEJOR_STREAM-SIGN.png',
     'mejor-streamer': '/assets/Awards/MEJOR_STREAMER-SIGN.png',
+    'mejor-mod': '/assets/Awards/MEJOR_MOD-SIGN.png',
+    'peor-mod': '/assets/Awards/PEOR_MOD-SIGN.png',
   };
 
   function signForCategory(cat) {

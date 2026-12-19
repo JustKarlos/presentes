@@ -433,14 +433,15 @@
 
     const twoRows = n > 6;
     if (!twoRows) {
-      const spread = n <= 4 ? 2.25 : n <= 6 ? 2.8 : 3.35;
+      // Más separación horizontal para que las placas no se pisen (especialmente 6 nominados).
+      const spread = n <= 3 ? 2.35 : n <= 4 ? 3.1 : n <= 6 ? 4.1 : 4.6;
       for (let i = 0; i < n; i++) {
         const t = (i / (n - 1)) * 2 - 1;
         out.push({
           x: t * spread,
           y: BASE,
-          z: 0.55 * (1 - t * t) - 0.2,
-          rotY: -t * 0.08,
+          z: 0.45 * (1 - t * t) - 0.18,
+          rotY: -t * 0.06,
         });
       }
       return out;
@@ -474,11 +475,13 @@
     const w = stage.clientWidth || 1;
     const h = stage.clientHeight || 1;
     const mobile = w < 720;
-    const fov = mobile ? 50 : 42;
+    const compact = !mobile && h < 560;
+    const fov = mobile ? 50 : (compact ? 36 : 40);
     const aspect = w / h;
-    const pitch = mobile ? 0.36 : 0.28;                 // radianes de picado
-    const limitX = mobile ? 0.86 : 0.9;
-    const limitY = 0.84;
+    const pitch = mobile ? 0.36 : (compact ? 0.24 : 0.26);                 // radianes de picado
+    // deja aire lateral para las flechas < > y evita recortes con canvas compacto
+    const limitX = mobile ? 0.86 : 0.84;
+    const limitY = compact ? 0.8 : 0.84;
     const topOf = p => p.y + 0.5 + (p.hero ? 0.34 : 0);                       // tapa de la caja/pila (ganador más alto)
     const plaquePx = Math.max(62, ...[...plaques.values()].map(el => el._h || 62));
 
@@ -491,7 +494,8 @@
        a mundo con la distancia real de esa caja a la cámara. */
     const reserveFor = (p, z) => {
       const perPx = 2 * tanHalf * Math.max(1, z - p.z) / h;
-      return 0.12 + (plaquePx + 12) * perPx;
+      // un poco más de aire vertical para placas en canvas compacto
+      return 0.16 + (plaquePx + 14) * perPx;
     };
 
     const place = (z, midY) => {
@@ -529,7 +533,7 @@
     const used = focus.length ? focus : layout;
     const topAll = (z) => Math.max(...used.map(p => topOf(p) + (p.hero ? 0.34 : 0) + reserveFor(p, z)));
     let best = 12;
-    for (let z = 2.6; z <= 14.0001; z += 0.02) {
+    for (let z = 2.6; z <= 15.0001; z += 0.02) {
       const s = span(z, topAll(z) / 2);
       best = z;
       if (s.minX > -limitX && s.maxX < limitX && s.minY > -limitY && s.maxY < limitY) break;
@@ -715,11 +719,12 @@
       const ghost = !!c.base.ghost;
       const secondary = !!c.base.secondary;
       // Un poco más arriba de la tapa para no pisar la madera.
-      const topOffset = 0.52 * (c.mesh.scale ? c.mesh.scale.y : 1) + (isWinner ? 0.34 : 0.28);
+      const topOffset = 0.52 * (c.mesh.scale ? c.mesh.scale.y : 1) + (isWinner ? 0.38 : (selected ? 0.36 : 0.24));
       v.set(c.mesh.position.x, c.mesh.position.y + topOffset, c.mesh.position.z).project(camera);
       let x = (v.x * 0.5 + 0.5) * w;
       let y = (-v.y * 0.5 + 0.5) * h;
-      const sc = isWinner ? 1.25 : (selected ? 1 : (secondary ? 0.96 : 0.88));
+      // Seleccionada más grande/alta; no seleccionadas compactas para evitar solaparse.
+      const sc = isWinner ? 1.18 : (selected ? 1.04 : (secondary ? 0.82 : 0.76));
       const halfW = ((el._w || 120) * sc) / 2;
       const plaqueH = (el._h || 60) * sc;
       x = Math.max(halfW + 6, Math.min(w - halfW - 6, x));
@@ -727,10 +732,10 @@
       if (y > h + 40) y = h + 40;
       const onScreen = v.z < 1 && y > -6 && y < h + 70;
       const hide = !!c.base.hidden;
-      const fade = ghost ? 0.18 : 1;
+      const fade = ghost ? 0.18 : (selected || isWinner ? 1 : 0.96);
       el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%) scale(${sc})`;
       el.style.opacity = (!hide && onScreen && c.introT > 0.06) ? String(fade) : '0';
-      el.style.zIndex = (isWinner || selected) ? '500' : String(100 + Math.round(c.mesh.position.z * 10));
+      el.style.zIndex = (isWinner || selected) ? '600' : String(100 + Math.round((c.mesh.position.z + (c.mesh.position.y || 0)) * 10));
       el.style.pointerEvents = hide ? 'none' : '';
     }
   }

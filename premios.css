@@ -116,8 +116,8 @@
 
 /* placas verticales oscuras (estilo trofeo / Game Awards) */
 .aw-plaque{
-  position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:.38rem;
-  width:min(132px,36vw);min-width:96px;padding:8px 10px;
+  position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:.28rem;
+  width:min(122px,24vw);min-width:92px;padding:7px 8px;
   border:1px solid rgba(255,255,255,.1);border-radius:10px;color:#fff;
   background:#1d212a;
   backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
@@ -126,6 +126,9 @@
   cursor:pointer;pointer-events:auto;will-change:transform,opacity;opacity:0;
   transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease,background .18s ease;
 }
+.aw-plaque:not(.is-selected):not(.is-winner) .aw-plq-ava .av{width:42px!important;height:42px!important;font-size:16px!important}
+.aw-plaque:not(.is-selected):not(.is-winner) .aw-plq-name{font-size:.8rem;line-height:1.1}
+.aw-plaque:not(.is-selected):not(.is-winner) .aw-plq-sub{display:none}
 .aw-plaque:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .aw-plaque:disabled{cursor:default}
 @media (hover:hover) and (pointer:fine){
