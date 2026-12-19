@@ -182,13 +182,13 @@
 .aw-plaque:not(.is-winner) .aw-plq-bar{width:100%}
 .aw-plaque:not(.is-winner) .aw-plq-res b{width:100%;text-align:center}
 /* resultados: placas más compactas para no tapar las cajas 3D */
-.aw-plaque.is-winner{width:min(126px,22vw);padding:6px 8px;gap:.22rem}
-.aw-plaque.is-winner .aw-plq-ava .av{width:44px!important;height:44px!important;font-size:17px!important}
-.aw-plaque.is-winner .aw-plq-name{font-size:13px}
-.aw-stage.has-winner .aw-plaque:not(.is-winner){width:min(112px,20vw);padding:6px 7px;gap:.2rem}
-.aw-stage.has-winner .aw-plaque:not(.is-winner) .aw-plq-ava .av{width:38px!important;height:38px!important;font-size:15px!important}
-.aw-stage.has-winner .aw-plaque:not(.is-winner) .aw-plq-name{font-size:12px;line-height:1.1}
-.aw-stage.has-winner .aw-plq-voted{top:-10px;font-size:.58rem;padding:.12rem .4rem}
+.aw-plaque.is-winner{width:min(120px,20vw);padding:5px 7px;gap:.18rem}
+.aw-plaque.is-winner .aw-plq-ava .av{width:40px!important;height:40px!important;font-size:16px!important}
+.aw-plaque.is-winner .aw-plq-name{font-size:12px}
+.aw-stage.has-winner .aw-plaque:not(.is-winner){width:min(104px,18vw);padding:5px 6px;gap:.16rem}
+.aw-stage.has-winner .aw-plaque:not(.is-winner) .aw-plq-ava .av{width:34px!important;height:34px!important;font-size:14px!important}
+.aw-stage.has-winner .aw-plaque:not(.is-winner) .aw-plq-name{font-size:11px;line-height:1.1}
+.aw-stage.has-winner .aw-plq-voted{top:-10px;font-size:.56rem;padding:.1rem .38rem}
 .aw-plq-win{
   position:absolute;top:-11px;left:50%;transform:translateX(-50%);padding:.12rem .55rem;border-radius:999px;
   border:1px solid #d4af37;background:linear-gradient(#ffe37a,#f2b400);color:#2a1a00;
