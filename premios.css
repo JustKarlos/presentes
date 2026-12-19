@@ -336,16 +336,15 @@
 
 /* ---------- desktop: toda la votación en una pantalla ---------- */
 @media (min-width: 900px){
-  .aw-catpage.aw-page{max-width:100%;width:100%;padding:.2rem 1rem .6rem;gap:.2rem;overflow-x:clip}
+  .aw-catpage.aw-page{max-width:100%;width:100%;padding:0 1rem .6rem;gap:.2rem;overflow-x:clip}
   .aw-catpage .aw-viewport{
     display:flex;flex-direction:column;
-    height:calc(100vh - 52px);
+    height:calc(100vh - 2px);
     min-height:560px;
     overflow-x:clip;
     overflow-y:auto;
   }
   .aw-catpage .aw-toprow{flex:0 0 auto;padding:0 .2rem}
-  .aw-catpage .aw-cathero{flex:0 0 auto;padding:0 .35rem 0}
   .aw-catpage .aw-stagewrap{flex:1 1 auto;min-height:0;overflow:visible;display:flex;flex-direction:column}
   .aw-catpage .aw-stage{
     flex:1 1 0;
@@ -391,9 +390,6 @@
   .aw-stage.is-dense:not(.no3d) .aw-plq-voted{right:-4px;bottom:-7px;font-size:.46rem;padding:.02rem .26rem}
 }
 
-@media (min-width: 1280px){
-  .aw-catpage .aw-catsign{max-height:150px;max-width:min(720px,68vw)}
-}
 @media (max-width:640px){
   .aw-page{padding:.6rem .15rem 2.4rem;gap:.7rem}
   .aw-hero{padding:.9rem .7rem .9rem}

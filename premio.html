@@ -23,26 +23,17 @@
 <script src="/site-core.js"></script>
 <script src="/awards-core.js"></script>
 <link rel="stylesheet" href="/site.css">
-<link rel="stylesheet" href="/premios.css?v=4">
+<link rel="stylesheet" href="/premios.css?v=5">
 </head>
 <body>
 <a class="skip" href="#awRoot">Saltar al contenido</a>
 <noscript><p class="nojs">Los premios necesitan JavaScript. Activá JavaScript para poder votar.</p></noscript>
 
-<header class="pagenav">
-  <a class="pagenav-brand" href="/" aria-label="Ranking de presentes"><img class="paw" src="/assets/pointer2.png" alt="" width="22" height="22"><span class="pagenav-name">Ranking de presentes</span></a>
-  <nav class="pagenav-links" aria-label="Secciones">
-    <a href="/">Ranking</a>
-    <a href="/tienda">Tienda</a>
-    <a href="/premios" aria-current="page">Premios</a>
-    <a href="/mi-perfil">Mi perfil</a>
-  </nav>
-</header>
-
 <main id="main">
   <div id="awRoot" class="aw-page aw-catpage" aria-busy="true">
     <div class="aw-viewport">
       <div class="aw-toprow">
+        <h1 class="sr" id="awCatName">Cargando categoría…</h1>
         <nav class="aw-crumb" aria-label="Ubicación">
           <a href="/premios">← Todo el programa</a>
           <span class="aw-crumb-sep" aria-hidden="true">/</span>
@@ -50,17 +41,8 @@
         </nav>
         <div class="aw-topmeta">
           <span class="aw-status draft" id="awStatus">Cargando</span>
-          <span class="aw-catkind" id="awKind"></span>
-          <span class="aw-votes" id="awVotes" hidden></span>
         </div>
       </div>
-
-      <header class="aw-cathero">
-        <p class="aw-kicker sr" id="awKicker">Los Coci Awards</p>
-        <img class="aw-catsign" id="awCatSign" src="" alt="" hidden loading="eager" decoding="async">
-        <h1 class="aw-catname sr" id="awCatName">Cargando categoría…</h1>
-        <p class="aw-lead sr" id="awLead">Buscando nominados…</p>
-      </header>
 
       <section class="aw-stagewrap" id="awStageWrap" hidden aria-label="Nominados">
         <h2 class="aw-stage-title sr" id="awStageTitle">Los nominados</h2>
@@ -88,7 +70,7 @@
   </div>
 </main>
 
-<script src="/awards-stage.js?v=4"></script>
-<script src="/premio.js?v=4"></script>
+<script src="/awards-stage.js?v=5"></script>
+<script src="/premio.js?v=5"></script>
 </body>
 </html>
