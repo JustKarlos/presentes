@@ -41,45 +41,50 @@
 
 <main id="main">
   <div id="awRoot" class="aw-page aw-catpage" aria-busy="true">
-    <nav class="aw-crumb" aria-label="Ubicación">
-      <a href="/premios">← Todo el programa</a>
-      <span class="aw-crumb-sep" aria-hidden="true">/</span>
-      <span id="awCrumbCat">Categoría</span>
-    </nav>
-
-    <header class="aw-cathero">
-      <p class="aw-kicker" id="awKicker">Los Coci Awards</p>
-      <img class="aw-catsign" id="awCatSign" src="" alt="" hidden loading="eager" decoding="async">
-      <h1 class="aw-catname sr" id="awCatName">Cargando categoría…</h1>
-      <p class="aw-lead" id="awLead">Buscando nominados…</p>
-      <div class="aw-cathero-foot">
-        <span class="aw-status draft" id="awStatus">Cargando</span>
-        <span class="aw-catkind" id="awKind"></span>
-        <span class="aw-votes" id="awVotes" hidden></span>
+    <div class="aw-viewport">
+      <div class="aw-toprow">
+        <nav class="aw-crumb" aria-label="Ubicación">
+          <a href="/premios">← Todo el programa</a>
+          <span class="aw-crumb-sep" aria-hidden="true">/</span>
+          <span id="awCrumbCat">Categoría</span>
+        </nav>
+        <div class="aw-topmeta">
+          <span class="aw-status draft" id="awStatus">Cargando</span>
+          <span class="aw-catkind" id="awKind"></span>
+          <span class="aw-votes" id="awVotes" hidden></span>
+        </div>
       </div>
-    </header>
 
-    <section class="aw-stagewrap" id="awStageWrap" hidden aria-labelledby="awStageTitle">
-      <h2 class="aw-stage-title" id="awStageTitle">Los nominados</h2>
-      <div class="aw-stage" id="awStage">
-        <canvas id="awCanvas" aria-hidden="true"></canvas>
-        <div class="aw-plaques" id="awPlaques"></div>
-        <button type="button" class="aw-stage-nav prev" id="awStagePrev" aria-label="Nominado anterior"><span aria-hidden="true">‹</span></button>
-        <button type="button" class="aw-stage-nav next" id="awStageNext" aria-label="Nominado siguiente"><span aria-hidden="true">›</span></button>
-        <p class="aw-stage-note" id="awStageNote" hidden></p>
-      </div>
-      <div id="awMediaGrid" class="aw-mediagrid" hidden></div>
-      <div class="aw-picker" id="awPickRow" hidden aria-label="Elegí un nominado"></div>
-      <div class="aw-dock" id="awDock" role="status" aria-live="polite"></div>
-      <p class="aw-msg" id="awMsg" role="status" aria-live="polite"></p>
-    </section>
+      <header class="aw-cathero">
+        <p class="aw-kicker sr" id="awKicker">Los Coci Awards</p>
+        <img class="aw-catsign" id="awCatSign" src="" alt="" hidden loading="eager" decoding="async">
+        <h1 class="aw-catname sr" id="awCatName">Cargando categoría…</h1>
+        <p class="aw-lead sr" id="awLead">Buscando nominados…</p>
+      </header>
 
-    <nav class="aw-catnav" id="awCatNav" hidden aria-label="Otras categorías">
-      <a class="aw-catnav-link" id="awPrev" href="/premios"><span aria-hidden="true">←</span><span><small>Categoría anterior</small><b id="awPrevName"></b></span></a>
-      <a class="aw-catnav-link next" id="awNext" href="/premios"><span><small>Categoría siguiente</small><b id="awNextName"></b></span><span aria-hidden="true">→</span></a>
-    </nav>
+      <section class="aw-stagewrap" id="awStageWrap" hidden aria-label="Nominados">
+        <h2 class="aw-stage-title sr" id="awStageTitle">Los nominados</h2>
+        <div class="aw-stage" id="awStage">
+          <canvas id="awCanvas" aria-hidden="true"></canvas>
+          <div class="aw-plaques" id="awPlaques"></div>
+          <button type="button" class="aw-stage-nav prev" id="awStagePrev" aria-label="Nominado anterior"><span aria-hidden="true">‹</span></button>
+          <button type="button" class="aw-stage-nav next" id="awStageNext" aria-label="Nominado siguiente"><span aria-hidden="true">›</span></button>
+          <p class="aw-stage-note" id="awStageNote" hidden></p>
+        </div>
+        <div id="awMediaGrid" class="aw-mediagrid" hidden></div>
+        <div class="aw-dock" id="awDock" role="status" aria-live="polite"></div>
+        <p class="aw-msg" id="awMsg" role="status" aria-live="polite"></p>
+      </section>
+    </div>
 
-    <p class="aw-foot">Los Coci Awards · voto anónimo · <a href="/premios">Ver el programa completo</a></p>
+    <div class="aw-belowfold">
+      <div class="aw-picker" id="awPickRow" hidden aria-label="Elegí tu nominado"></div>
+      <nav class="aw-catnav" id="awCatNav" hidden aria-label="Otras categorías">
+        <a class="aw-catnav-link" id="awPrev" href="/premios"><span aria-hidden="true">←</span><span><small>Categoría anterior</small><b id="awPrevName"></b></span></a>
+        <a class="aw-catnav-link next" id="awNext" href="/premios"><span><small>Categoría siguiente</small><b id="awNextName"></b></span><span aria-hidden="true">→</span></a>
+      </nav>
+      <p class="aw-foot">Los Coci Awards · voto anónimo · <a href="/premios">Ver el programa completo</a></p>
+    </div>
   </div>
 </main>
 
