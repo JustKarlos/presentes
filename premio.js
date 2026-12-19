@@ -362,6 +362,12 @@
       picks.innerHTML = '';
       return;
     }
+    // En revelado (podio 3D) no mostramos la tira extra para ahorrar altura.
+    if (state.revealed) {
+      picks.hidden = true;
+      picks.innerHTML = '';
+      return;
+    }
     const many = state.items.length > 4;
     picks.hidden = false;
     picks.classList.toggle('is-wheel', many);
