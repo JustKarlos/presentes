@@ -411,10 +411,10 @@
     // REVELADO: podio limpio. Ganador al frente; 2.º/3.º visibles atrás a los lados.
     // El resto se oculta para no ensuciar la escena.
     if (winner) {
-      out.push({ x: 0, y: BASE - 0.1, z: 0.65, rotY: 0, support: false, hero: true });
+      out.push({ x: 0, y: BASE - 0.12, z: 0.62, rotY: 0, support: false, hero: true, scale: 2.2 });
       const podium = [
-        { x: -4.6, y: BASE - 0.14, z: -0.75, rotY: -0.07, support: false, secondary: true },
-        { x: 4.6, y: BASE - 0.14, z: -0.75, rotY: 0.07, support: false, secondary: true },
+        { x: -3.9, y: BASE - 0.16, z: -0.68, rotY: -0.07, support: false, secondary: true, scale: 1.7 },
+        { x: 3.9, y: BASE - 0.16, z: -0.68, rotY: 0.07, support: false, secondary: true, scale: 1.7 },
       ];
       for (let i = 1; i < n; i++) {
         if (i <= 2) out.push(podium[i - 1]);
@@ -479,14 +479,15 @@
     const mobile = w < 720;
     const compact = !mobile && h < 560;
     const revealed = !!(layout[0] && layout[0].hero);
-    // En resultados: FOV un poco más abierto para acercar cámara y agrandar cajas.
-    const fov = mobile ? 50 : (revealed ? (compact ? 34 : 34) : (compact ? 36 : 40));
+    // En resultados: cámara más cerca / FOV menor para que al 100% se vean grandes.
+    const fov = mobile ? 50 : (revealed ? (compact ? 30 : 30) : (compact ? 36 : 40));
     const aspect = w / h;
-    const pitch = mobile ? 0.36 : (revealed ? (compact ? 0.2 : 0.2) : (compact ? 0.24 : 0.26));                 // radianes de picado
+    const pitch = mobile ? 0.36 : (revealed ? (compact ? 0.18 : 0.18) : (compact ? 0.24 : 0.26));                 // radianes de picado
     // deja aire lateral para las flechas < > y evita recortes con canvas compacto
     const limitX = mobile ? 0.86 : (revealed ? 0.9 : 0.84);
-    const limitY = compact ? 0.8 : (revealed ? 0.8 : 0.84);
-    const topOf = p => p.y + 0.5 + (p.hero ? 0.34 : 0);                       // tapa de la caja/pila (ganador más alto)
+    // un poco más de margen vertical para placas legibles
+    const limitY = compact ? 0.8 : (revealed ? 0.84 : 0.84);
+    const topOf = p => p.y + 0.5 * (p.scale || 1);                             // tapa real de la caja escalada
     const plaquePx = Math.max(62, ...[...plaques.values()].map(el => el._h || 62));
 
     const tanHalf = Math.tan(fov * Math.PI / 360);
@@ -499,8 +500,8 @@
     const reserveFor = (p, z) => {
       const perPx = 2 * tanHalf * Math.max(1, z - p.z) / h;
       // placas de resultado: reserva justa para que no pisen la tapa
-      const extra = p.hero ? 0.12 : (p.secondary ? 0.08 : 0);
-      return 0.12 + extra + (plaquePx + 8) * perPx;
+      const extra = p.hero ? 0.16 : (p.secondary ? 0.1 : 0);
+      return 0.14 + extra + (plaquePx + 10) * perPx;
     };
 
     const place = (z, midY) => {
@@ -522,10 +523,12 @@
       };
       for (const p of layout) {
         if (p.ghost) continue; // no encuadrar a los perdedores ocultos al fondo
-        const top = topOf(p) + (p.hero ? 0.34 : 0); // caja ganadora más grande
-        for (const dx of [-0.62, 0, 0.62]) {
-          for (const dz of [-0.62, 0.62]) {
-            track(p.x + dx, 0, p.z + dz);
+        const s = p.scale || 1;
+        const top = topOf(p);
+        const half = 0.62 * s;
+        for (const dx of [-half, 0, half]) {
+          for (const dz of [-half, half]) {
+            track(p.x + dx, p.y - 0.5 * s, p.z + dz);
             track(p.x + dx, top, p.z + dz);
           }
         }
@@ -539,7 +542,7 @@
     const topAll = (z) => Math.max(...used.map(p => topOf(p) + (p.hero ? 0.34 : 0) + reserveFor(p, z)));
     let best = 12;
     const zMax = revealed ? 18.0001 : 16.0001;
-    const zMin = revealed ? 2.2 : 2.6;
+    const zMin = revealed ? 1.8 : 2.6;
     for (let z = zMin; z <= zMax; z += 0.02) {
       const s = span(z, topAll(z) / 2);
       best = z;
@@ -557,7 +560,7 @@
       midY += off * tanHalf * best;
     }
     // ajuste vertical: en revelado subimos un poco el encuadre para que no corte abajo
-    midY += revealed ? -0.04 : 0.08;
+    midY += revealed ? -0.02 : 0.08;
     place(best, midY);
   }
 
@@ -589,7 +592,7 @@
       c.mesh.position.set(c.base.x, y, z);
       c.mesh.rotation.set(0, c.base.rotY, 0);
       c.mesh.visible = !c.base.hidden;
-      const baseS = isWinner ? 1.8 : (secondary ? 1.35 : (ghost ? 0.78 : 1));
+      const baseS = isWinner ? 2.2 : (secondary ? 1.7 : (ghost ? 0.78 : 1));
       const focusS = focusSel ? 1.06 : (focusDim ? 0.96 : 1);
       c.mesh.scale.setScalar(baseS * focusS * (selected && !isWinner ? 1.02 : 1));
       if (c.support) {
@@ -653,7 +656,7 @@
         c.support.visible = !c.base.hidden && t > 0.02;
       }
 
-      const baseS = isWinner ? 1.8 : (secondary ? 1.35 : (ghost ? 0.78 : 1));
+      const baseS = isWinner ? 2.2 : (secondary ? 1.7 : (ghost ? 0.78 : 1));
       const focusS = focusSel ? 1.06 : (focusDim ? 0.96 : 1);
       const targetS = baseS * focusS * (selected && !isWinner ? 1.02 : (hovered && !ghost ? 1.02 : 1));
       c._focusS = (c._focusS == null ? targetS : c._focusS + (targetS - c._focusS) * k);
@@ -733,13 +736,13 @@
       const secondary = !!c.base.secondary;
       // Un poco más arriba de la tapa para no pisar la madera.
       // En resultados la caja es grande: la placa va más arriba para liberar la cara/tapa.
-      const topOffset = 0.52 * (c.mesh.scale ? c.mesh.scale.y : 1) + (isWinner ? 1.18 : (selected ? 0.36 : (secondary ? 0.86 : 0.24)));
+      const topOffset = 0.52 * (c.mesh.scale ? c.mesh.scale.y : 1) + (isWinner ? 1.28 : (selected ? 0.36 : (secondary ? 0.96 : 0.24)));
       v.set(c.mesh.position.x, c.mesh.position.y + topOffset, c.mesh.position.z).project(camera);
       let x = (v.x * 0.5 + 0.5) * w;
       let y = (-v.y * 0.5 + 0.5) * h;
       // Seleccionada más grande/alta; no seleccionadas compactas para evitar solaparse.
-      // En resultados, las placas van chicas/proporcionadas frente a cajas grandes.
-      const sc = isWinner ? 0.96 : (selected ? 1.04 : (secondary ? 0.8 : 0.76));
+      // En resultados, placas legibles pero proporcionadas a cajas grandes.
+      const sc = isWinner ? 1.08 : (selected ? 1.04 : (secondary ? 0.9 : 0.76));
       const halfW = ((el._w || 120) * sc) / 2;
       const plaqueH = (el._h || 60) * sc;
       x = Math.max(halfW + 6, Math.min(w - halfW - 6, x));
