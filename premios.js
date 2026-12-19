@@ -50,6 +50,7 @@
     root.innerHTML = `
       <div class="aw-hero panel">
         <span class="aw-status draft">Próximamente</span>
+        <img class="aw-hero-sign" src="${esc(Awards.SIGN_GENERAL || '/assets/Awards/COCIAWARDS-SIGN.png')}" alt="Los Coci Awards" loading="eager" decoding="async" onerror="this.hidden=true">
         <h1 class="aw-title">Los Coci Awards</h1>
         <p class="aw-lead">Todavía no hay una edición activa. Volvé pronto.</p>
       </div>`;
@@ -141,6 +142,7 @@
     root.innerHTML = `
       <div class="aw-hero panel">
         <span class="aw-status ${st.cls}">${esc(st.label)}</span>
+        <img class="aw-hero-sign" src="${esc(Awards.SIGN_GENERAL || '/assets/Awards/COCIAWARDS-SIGN.png')}" alt="${esc(t.title)}" loading="eager" decoding="async" onerror="this.hidden=true">
         <h1 class="aw-title">${esc(t.title)}${t.year ? ` <span class="aw-year">${esc(t.year)}</span>` : ''}</h1>
         <p class="aw-lead">${esc(st.lead)}</p>
         ${progressBlock(cats, open, logged)}

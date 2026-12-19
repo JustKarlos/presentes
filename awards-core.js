@@ -83,6 +83,38 @@
     return out;
   }
 
+  /* ---------- carteles (assets/Awards) ---------- */
+  const SIGN_GENERAL = '/assets/Awards/COCIAWARDS-SIGN.png';
+  const SIGN_BY_KEY = {
+    'mejor-viewer': '/assets/Awards/MEJOR_VIEWER-SIGN.png',
+    'peor-viewer': '/assets/Awards/PEOR_VIEWER-SIGN.png',
+    'viewer-hdp': '/assets/Awards/VIEWER_HDP-SIGN.png',
+    'viewer-grumer': '/assets/Awards/VIEWER_GRUMER-SIGN.png',
+    'grumer-promesa': '/assets/Awards/GRUMER_PROMESA-SIGN.png',
+    'viewer-fachero': '/assets/Awards/VIEWER_FACHERO-SIGN.png',
+    'clip-ano': '/assets/Awards/CLIP_AÑO-SIGN.png',
+    'clip-del-ano': '/assets/Awards/CLIP_AÑO-SIGN.png',
+    'mejor-tema': '/assets/Awards/MEJOR_TEMA-SIGN.png',
+    'beef-ano': '/assets/Awards/BEEF_AÑO-SIGN.png',
+    'beef-del-ano': '/assets/Awards/BEEF_AÑO-SIGN.png',
+    'mejor-dupla': '/assets/Awards/MEJOR_DUPLA-SIGN.png',
+    'mejor-shippeo': '/assets/Awards/MEJOR_SHIPPEO-SIGN.png',
+    'mejor-stream': '/assets/Awards/MEJOR_STREAM-SIGN.png',
+    'mejor-streamer': '/assets/Awards/MEJOR_STREAMER-SIGN.png',
+  };
+
+  function signForCategory(cat) {
+    if (!cat) return '';
+    const keys = [slugify(cat.name), slugify(cat.slug || '')].filter(Boolean);
+    for (const k of keys) if (SIGN_BY_KEY[k]) return SIGN_BY_KEY[k];
+    // alias suave: quitar/normalizar "del-ano" <-> "ano"
+    for (const k of keys) {
+      const k2 = k.replace(/-del-ano$/, '-ano').replace(/-ano$/, '-del-ano');
+      if (SIGN_BY_KEY[k2]) return SIGN_BY_KEY[k2];
+    }
+    return '';
+  }
+
   function catHref(slug, edition) {
     const s = String(slug || '');
     const q = edition && edition.slug ? `?e=${encodeURIComponent(edition.slug)}` : '';
@@ -327,5 +359,7 @@
     mediaThumb,
     mediaInfo,
     pctLabel,
+    SIGN_GENERAL,
+    signForCategory,
   };
 })();

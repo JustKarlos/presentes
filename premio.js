@@ -535,6 +535,7 @@
           <div class="aw-viewer-status" id="awViewerStatus">Cargando…</div>
         </div>
         <div class="aw-viewer-foot">
+          <p class="aw-viewer-note">Se reproduce acá mismo para que no salgas de la página.</p>
           <a class="aw-nlink" id="awViewerExt" href="#" target="_blank" rel="noopener noreferrer">Abrir original <span aria-hidden="true">↗</span></a>
         </div>
       </div>`;
@@ -879,6 +880,20 @@
     if (kicker) kicker.textContent = ed.title || 'Los Coci Awards';
     const name = el('awCatName');
     if (name) name.textContent = cat.name;
+    const sign = el('awCatSign');
+    if (sign) {
+      const src = (window.Awards && Awards.signForCategory) ? Awards.signForCategory(cat) : '';
+      if (src) {
+        sign.src = src;
+        sign.alt = cat.name;
+        sign.hidden = false;
+        sign.onerror = () => { sign.hidden = true; sign.removeAttribute('src'); };
+      } else {
+        sign.hidden = true;
+        sign.removeAttribute('src');
+        sign.alt = '';
+      }
+    }
     const lead = el('awLead');
     if (lead) {
       if (state.open && cat.kind !== 'media') lead.textContent = 'Elegí una caja y confirmá tu voto. Podés cambiarlo mientras la votación siga abierta.';

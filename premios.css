@@ -5,13 +5,14 @@
    de los nominados son HTML real anclado a la tapa de cada caja.
    ========================================================================== */
 
-.aw-page{max-width:min(1180px,96vw);margin:0 auto;padding:1rem .25rem 3rem;display:grid;gap:1rem}
+.aw-page{max-width:min(1180px,96vw);margin:0 auto;padding:1rem .25rem 3rem;display:grid;gap:1rem;overflow-x:clip}
 .aw-page [hidden]{display:none!important}
 
 /* ---------- portada / programa ---------- */
 
 .aw-hero{padding:1.2rem 1rem 1.1rem;text-align:center;position:relative;overflow:hidden}
 .aw-hero::after{content:"";position:absolute;inset:auto -10% -45% -10%;height:150px;background:radial-gradient(ellipse at center,rgba(255,194,26,.2),transparent 70%);pointer-events:none}
+.aw-hero-sign{display:block;width:min(760px,92vw);max-width:100%;height:auto;margin:.35rem auto .1rem;filter:drop-shadow(0 10px 24px rgba(0,0,0,.5))}
 .aw-kicker{margin:0;color:var(--leaf2);font-family:var(--display);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:.95rem;text-shadow:var(--ts)}
 .aw-title{margin:.15rem 0 .3rem;font-family:var(--display);font-weight:900;font-size:clamp(2.3rem,7.4vw,4.8rem);line-height:.92;color:var(--gold);letter-spacing:.01em;
   text-shadow:0 3px 0 #4a2d00,0 4px 0 #2a1608,0 8px 22px rgba(0,0,0,.55)}
@@ -75,6 +76,8 @@
 .aw-crumb #awCrumbCat{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--cream)}
 
 .aw-cathero{padding:1rem 1rem 1.05rem;text-align:center}
+.aw-catsign{display:block;width:min(680px,90vw);max-width:100%;height:auto;margin:.35rem auto .15rem;filter:drop-shadow(0 10px 24px rgba(0,0,0,.5))}
+.aw-catsign[hidden]{display:none !important}
 .aw-catname{
   margin:.1rem 0 .35rem;font-family:var(--display);font-weight:900;
   font-size:clamp(2rem,6.4vw,3.7rem);line-height:.98;color:var(--gold);
@@ -86,31 +89,25 @@
 
 /* ---------- escenario 3D ---------- */
 
-.aw-stagewrap{padding:.1rem .55rem .75rem;overflow:hidden}
+.aw-stagewrap{padding:0;margin:0;overflow:visible;background:transparent;border:0;box-shadow:none}
 .aw-stage-title{
-  margin:.55rem 0 .55rem;text-align:center;font-family:var(--display);font-weight:700;
-  font-size:1.25rem;letter-spacing:.1em;text-transform:uppercase;color:#fff;text-shadow:var(--ol)
+  margin:.2rem auto .25rem;text-align:center;font-family:var(--display);font-weight:900;
+  font-size:clamp(1.2rem,2.8vw,1.8rem);letter-spacing:.12em;text-transform:uppercase;color:#fff4cf;
+  text-shadow:0 2px 0 #2a1608,0 4px 14px rgba(0,0,0,.85),0 0 28px rgba(0,0,0,.55);
+  position:relative;z-index:6;pointer-events:none;
 }
 .aw-stage{
-  position:relative;height:clamp(330px,40vw,480px);margin:0 .2rem;
-  border:1px solid rgba(255,255,255,.08);border-radius:10px;overflow:hidden;
-  background:#0b100d;
-  box-shadow:inset 0 0 90px rgba(0,0,0,.55);
+  position:relative;
+  width:100vw;max-width:100vw;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);
+  height:clamp(360px,48vw,640px);
+  border:0;border-radius:0;overflow:visible;
+  background:transparent;
+  box-shadow:none;
 }
-.aw-stage::before{
-  content:"";position:absolute;inset:-8px;z-index:0;pointer-events:none;
-  background:url("/assets/bg.jpg") center 45% / cover no-repeat;
-  filter:blur(2.5px) brightness(0.75);
-  transform:scale(1.03);
-}
-.aw-stage::after{
-  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
-  background:radial-gradient(circle at 50% 45%, transparent 45%, rgba(0,0,0,.65) 100%);
-}
-.aw-stage canvas{position:absolute;inset:0;display:block;width:100%;height:100%;z-index:1}
-.aw-stage.is-roomy{height:clamp(340px,42vw,480px)}
-.aw-plaques{position:absolute;inset:0;z-index:2;pointer-events:none}
-.aw-stage-note{margin:0;padding:.5rem .7rem;color:var(--tan);font-size:.82rem;text-align:center}
+.aw-stage canvas{position:absolute;inset:0;display:block;width:100%;height:100%;z-index:1;pointer-events:auto}
+.aw-stage.is-roomy{height:clamp(380px,50vw,660px)}
+.aw-plaques{position:absolute;inset:0;z-index:3;pointer-events:none}
+.aw-stage-note{margin:0;padding:.5rem .7rem;color:var(--tan);font-size:.82rem;text-align:center;text-shadow:0 2px 8px rgba(0,0,0,.8)}
 
 /* placas verticales oscuras (estilo trofeo / Game Awards) */
 .aw-plaque{
@@ -195,11 +192,20 @@
 .aw-plus{font-family:var(--display);font-weight:900;color:#8a5a14;padding:0 .18em;font-size:.95em}
 
 /* barra de voto bajo el escenario */
-.aw-dock{margin:.15rem .2rem 0;border-top:1px solid rgba(255,255,255,.1);min-height:66px;display:flex;align-items:center}
+.aw-dock{
+  margin:.2rem auto 0;min-height:66px;display:flex;align-items:center;
+  width:min(1120px,calc(100vw - 2rem));
+  border:1px solid rgba(255,255,255,.14);border-radius:14px;
+  background:linear-gradient(180deg,rgba(18,22,17,.78),rgba(10,12,10,.72));
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  box-shadow:0 10px 28px rgba(0,0,0,.35);
+  position:relative;z-index:6;
+}
+.aw-dock:empty{display:none}
 .aw-dock-in{display:flex;align-items:center;gap:.75rem 1rem;flex-wrap:wrap;width:100%;padding:14px 20px}
 .aw-dock-copy{display:grid;gap:.08rem;min-width:0;flex:1 1 220px}
 .aw-dock-kicker{font-family:var(--display);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:.76rem;color:var(--gold2)}
-.aw-dock-line{color:var(--cream);font-size:.95rem;line-height:1.35}
+.aw-dock-line{color:var(--cream);font-size:.95rem;line-height:1.35;text-shadow:0 1px 6px rgba(0,0,0,.6)}
 .aw-dock-line b{color:#fff}
 .aw-dock-name{font-family:var(--display);font-weight:700;font-size:1.5rem;line-height:1.05;color:#fff;text-shadow:var(--ol);overflow-wrap:anywhere}
 .aw-dock-actions{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
@@ -284,10 +290,10 @@
 
 /* ---------- sin 3D: las placas pasan a grilla ---------- */
 
-.aw-stage.no3d{height:auto;min-height:0;padding:.9rem .65rem;background:#0f1a13}
-.aw-stage.no3d::before{display:none}
+.aw-stage.no3d{height:auto;min-height:0;padding:1rem .75rem;background:transparent;width:min(1180px,calc(100vw - 2rem));margin-left:auto;margin-right:auto}
+.aw-stage.no3d::before,.aw-stage.no3d::after{display:none}
 .aw-stage.no3d canvas{display:none}
-.aw-stage.no3d .aw-plaques{position:static;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:.6rem}
+.aw-stage.no3d .aw-plaques{position:static;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:.6rem;max-width:1180px;margin:0 auto}
 .aw-stage.no3d .aw-plaque{
   position:static!important;transform:none!important;opacity:1!important;z-index:auto!important;
   max-width:none;width:100%;justify-content:flex-start;padding:.5rem .6rem .55rem
@@ -323,8 +329,10 @@
   .aw-page{padding:.6rem .15rem 2.4rem;gap:.7rem}
   .aw-hero{padding:.9rem .7rem .9rem}
   .aw-catname{font-size:clamp(1.9rem,8.2vw,2.8rem)}
-  .aw-stage{height:clamp(330px,64vw,420px);margin:0}
-  .aw-stagewrap,.aw-detpanel{padding:.1rem .3rem .6rem}
+  .aw-stage{height:clamp(360px,118vw,560px);margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw)}
+  .aw-stagewrap{padding:0}
+  .aw-detpanel{padding:.1rem .3rem .6rem}
+  .aw-dock{width:calc(100vw - 1rem);border-radius:12px}
   .aw-plaque{max-width:min(196px,47vw);padding:.28rem .45rem .32rem;gap:.4rem}
   .aw-plq-name{font-size:.98rem}
   .aw-plq-sub{font-size:.64rem}
