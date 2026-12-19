@@ -182,13 +182,13 @@
 .aw-plaque:not(.is-winner) .aw-plq-bar{width:100%}
 .aw-plaque:not(.is-winner) .aw-plq-res b{width:100%;text-align:center}
 /* resultados: placas más compactas para no tapar las cajas 3D */
-.aw-plaque.is-winner{width:min(104px,17vw);padding:5px 6px;gap:.18rem}
-.aw-plaque.is-winner .aw-plq-ava .av{width:34px!important;height:34px!important;font-size:14px!important}
-.aw-plaque.is-winner .aw-plq-name{font-size:11px}
-.aw-stage.has-winner .aw-plaque:not(.is-winner){width:min(88px,15vw);padding:5px 5px;gap:.16rem}
-.aw-stage.has-winner .aw-plaque:not(.is-winner) .aw-plq-ava .av{width:30px!important;height:30px!important;font-size:12px!important}
-.aw-stage.has-winner .aw-plaque:not(.is-winner) .aw-plq-name{font-size:10px;line-height:1.1}
-.aw-stage.has-winner .aw-plq-voted{top:-9px;font-size:.52rem;padding:.1rem .32rem}
+.aw-plaque.is-winner{width:min(132px,22vw);padding:6px 8px;gap:.22rem}
+.aw-plaque.is-winner .aw-plq-ava .av{width:44px!important;height:44px!important;font-size:17px!important}
+.aw-plaque.is-winner .aw-plq-name{font-size:12.5px}
+.aw-stage.has-winner .aw-plaque:not(.is-winner){width:min(112px,19vw);padding:6px 7px;gap:.2rem}
+.aw-stage.has-winner .aw-plaque:not(.is-winner) .aw-plq-ava .av{width:38px!important;height:38px!important;font-size:15px!important}
+.aw-stage.has-winner .aw-plaque:not(.is-winner) .aw-plq-name{font-size:11.5px;line-height:1.1}
+.aw-stage.has-winner .aw-plq-voted{top:-10px;font-size:.58rem;padding:.12rem .4rem}
 .aw-plq-win{
   position:absolute;top:-11px;left:50%;transform:translateX(-50%);padding:.12rem .55rem;border-radius:999px;
   border:1px solid #d4af37;background:linear-gradient(#ffe37a,#f2b400);color:#2a1a00;
@@ -356,13 +356,13 @@
     margin-left:0;
     margin-right:0;
     overflow:visible;
-    margin-top:-8px;
-    margin-bottom:-6px;
+    margin-top:0;
+    margin-bottom:0;
   }
   .aw-catpage .aw-stage.is-roomy{height:auto !important}
-  .aw-catpage .aw-dock{margin-top:.1rem;flex-shrink:0}
-  .aw-catpage .aw-dock-in{padding:7px 14px}
-  .aw-catpage .aw-msg{flex-shrink:0;min-height:0}
+  .aw-catpage .aw-dock{margin-top:.25rem;flex-shrink:0}
+  .aw-catpage .aw-dock-in{padding:9px 18px}
+  .aw-catpage .aw-msg{flex-shrink:0;min-height:1.2rem}
   .aw-catpage .aw-belowfold{padding-top:.6rem;max-width:min(1180px,96vw);margin:0 auto;width:100%}
 }
 
