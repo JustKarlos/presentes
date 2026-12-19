@@ -90,6 +90,32 @@
 .aw-votes{color:var(--cream);font-family:var(--display);font-weight:700;font-size:.86rem;white-space:nowrap}
 .aw-topmeta .aw-status{padding:.14rem .65rem;font-size:.78rem}
 
+/* cartel de categoría superpuesto: no suma altura ni empuja el canvas 3D */
+.aw-catpage .aw-toprow{position:relative}
+.aw-catpage .aw-catsign{
+  position:absolute;left:50%;top:8px;transform:translateX(-50%);
+  width:auto;max-width:min(34vw,300px);max-height:92px;height:auto;margin:0;
+  object-fit:contain;pointer-events:none;z-index:2;
+  filter:drop-shadow(0 6px 14px rgba(0,0,0,.6))
+}
+/* fallback sin PNG: el nombre queda centrado en el mismo hueco, sin flujo */
+.aw-catpage .aw-toprow .aw-catname{
+  position:absolute;left:50%;top:12px;transform:translateX(-50%);margin:0;
+  font-size:1.05rem;line-height:1;white-space:nowrap;color:var(--gold);
+  pointer-events:none;z-index:2
+}
+.aw-catpage .aw-toprow .aw-catname.sr{left:-9999px;transform:none}
+.aw-catpage .aw-topmeta .aw-catkind{
+  padding:.14rem .55rem;border:2px solid var(--rim);border-radius:999px;background:#1f1a12
+}
+@media (max-width:1100px){
+  .aw-catpage .aw-catsign{max-height:70px;max-width:42vw}
+  .aw-catpage .aw-toprow .aw-catname{top:10px;font-size:.95rem}
+}
+@media (max-width:640px){
+  .aw-catpage .aw-catsign{max-height:58px;max-width:70vw;top:6px}
+}
+
 /* ---------- escenario 3D ---------- */
 
 .aw-stagewrap{padding:0;margin:0;overflow:visible;background:transparent;border:0;box-shadow:none;display:flex;flex-direction:column;min-height:0}

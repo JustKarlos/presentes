@@ -23,7 +23,7 @@
 <script src="/site-core.js"></script>
 <script src="/awards-core.js"></script>
 <link rel="stylesheet" href="/site.css">
-<link rel="stylesheet" href="/premios.css?v=5">
+<link rel="stylesheet" href="/premios.css?v=6">
 </head>
 <body>
 <a class="skip" href="#awRoot">Saltar al contenido</a>
@@ -34,12 +34,14 @@
     <div class="aw-viewport">
       <div class="aw-toprow">
         <h1 class="sr" id="awCatName">Cargando categoría…</h1>
+        <img class="aw-catsign" id="awCatSign" src="" alt="" hidden loading="eager" decoding="async">
         <nav class="aw-crumb" aria-label="Ubicación">
           <a href="/premios">← Todo el programa</a>
           <span class="aw-crumb-sep" aria-hidden="true">/</span>
           <span id="awCrumbCat">Categoría</span>
         </nav>
         <div class="aw-topmeta">
+          <span class="aw-catkind" id="awKind"></span>
           <span class="aw-status draft" id="awStatus">Cargando</span>
         </div>
       </div>
@@ -70,7 +72,7 @@
   </div>
 </main>
 
-<script src="/awards-stage.js?v=5"></script>
-<script src="/premio.js?v=5"></script>
+<script src="/awards-stage.js?v=6"></script>
+<script src="/premio.js?v=6"></script>
 </body>
 </html>
