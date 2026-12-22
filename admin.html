@@ -704,13 +704,13 @@ if (KEY) { $('key').value = KEY; enter(); }
   catSel().addEventListener('change', () => { fillCategory(curCat()); renderNominees(); });
   $('awCatKind').addEventListener('change', syncNomForm);
   $('awSaveEdition').addEventListener('click', saveEdition);
-  $('awNewEdition').addEventListener('click', () => { edSel().value = ''; fillEdition(null); renderCategories(); msg('Nueva edición (completá y guardá).'); });
+  $('awNewEdition').addEventListener('click', () => { const s = edSel(); if (!s.querySelector('option[value=""]')) s.insertAdjacentHTML('afterbegin', '<option value="">— Nueva edición —</option>'); s.value = ''; fillEdition(null); renderCategories(); msg('Nueva edición: completá los datos y tocá "Guardar edición".'); });
   $('awReload').addEventListener('click', loadAwards);
   $('awOpen').addEventListener('click', () => setStatus('open'));
   $('awClose').addEventListener('click', () => setStatus('closed'));
   $('awReveal').addEventListener('click', () => setStatus('revealed'));
   $('awSaveCat').addEventListener('click', saveCategory);
-  $('awNewCat').addEventListener('click', () => { catSel().value = ''; fillCategory(null); renderNominees(); msg('Nueva categoría (completá y guardá).'); });
+  $('awNewCat').addEventListener('click', () => { const s = catSel(); if (!s.querySelector('option[value=""]')) s.insertAdjacentHTML('afterbegin', '<option value="">— Nueva categoría —</option>'); s.value = ''; fillCategory(null); renderNominees(); msg('Nueva categoría: completá los datos y tocá "Guardar categoría".'); });
   $('awDelCat').addEventListener('click', deleteCategory);
   $('awSaveNom').addEventListener('click', saveNominee);
   $('awNewNom').addEventListener('click', () => { fillNominee(null); msg('Nuevo nominado.'); });
